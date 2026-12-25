@@ -8,6 +8,7 @@
 #include <cctype>
 #include <charconv>
 #include <chrono>
+#include <filesystem>
 #include <fstream>
 #include <functional>
 #include <future>
@@ -108,6 +109,38 @@ std::optional<std::string> readTextFile(const std::string& path)
     }
     return std::string(std::istreambuf_iterator<char>(ifs),
                        std::istreambuf_iterator<char>());
+}
+
+std::string sanitizeUploadFilename(std::string name)
+{
+    const size_t slash = name.find_last_of("/\\");
+    if (slash != std::string::npos) {
+        name = name.substr(slash + 1);
+    }
+    std::string out;
+    out.reserve(std::min<size_t>(name.size(), 128));
+    for (unsigned char c : name) {
+        if (out.size() >= 128) break;
+        if (std::isalnum(c) || c == '.' || c == '_' || c == '-') {
+            out.push_back(static_cast<char>(c));
+        } else {
+            out.push_back('_');
+        }
+    }
+    while (!out.empty() && out.front() == '.') out.erase(out.begin());
+    return out.empty() ? "upload.bin" : out;
+}
+
+bool writeBinaryFile(const std::filesystem::path& path, std::string_view data)
+{
+    std::error_code ec;
+    if (path.has_parent_path()) {
+        std::filesystem::create_directories(path.parent_path(), ec);
+    }
+    std::ofstream out(path, std::ios::binary | std::ios::trunc);
+    if (!out.is_open()) return false;
+    out.write(data.data(), static_cast<std::streamsize>(data.size()));
+    return out.good();
 }
 
 std::string extractBearerToken(const EdgeApiServer::HttpRequest& req)
@@ -411,6 +444,18 @@ bool EdgeApiServer::start()
         m_oidcJwks = std::make_unique<framedag_auth::JwksClient>(std::move(jopts));
     } else {
         m_oidcJwks.reset();
+    }
+
+    if (m_config.uploadDir.empty()) {
+        if (m_config.dbPath == ":memory:") {
+            m_config.uploadDir =
+                (std::filesystem::temp_directory_path() / "framedag_edge_uploads").string();
+        } else {
+            const std::filesystem::path dbPath(m_config.dbPath);
+            const std::filesystem::path base =
+                dbPath.has_parent_path() ? dbPath.parent_path() : std::filesystem::path(".");
+            m_config.uploadDir = (base / "uploads").string();
+        }
     }
 
     try {
@@ -1634,6 +1679,21 @@ EdgeApiServer::HttpResponse EdgeApiServer::handleRequest(const HttpRequest& req)
                         return jsonResponse(req, http::status::internal_server_error,
                                             json{{"error", st.error_message()}}, ver);
                     }
+                    {
+                        std::string uploaded;
+                        {
+                            std::lock_guard<std::mutex> lock(m_uploadMutex);
+                            auto it = m_uploadedMediaFiles.find(sessionId + "/" + sid);
+                            if (it != m_uploadedMediaFiles.end()) {
+                                uploaded = it->second;
+                                m_uploadedMediaFiles.erase(it);
+                            }
+                        }
+                        if (!uploaded.empty()) {
+                            std::error_code ec;
+                            std::filesystem::remove(uploaded, ec);
+                        }
+                    }
                     return textResponse(req, http::status::ok, "MediaStream deleted", ver);
                 }
             }
@@ -1790,14 +1850,49 @@ EdgeApiServer::HttpResponse EdgeApiServer::handleRequest(const HttpRequest& req)
                                     json{{"error", "MediaHub agent unavailable"}}, ver);
             }
             auto body = json::parse(req.body(), nullptr, false);
-            if (body.is_discarded() || !body.is_object() || !body.contains("url")) {
-                return jsonResponse(req, http::status::bad_request, json{{"error", "url required"}}, ver);
+            if (body.is_discarded() || !body.is_object()) {
+                return jsonResponse(req, http::status::bad_request,
+                                    json{{"error", "url or contentBase64 required"}}, ver);
+            }
+            std::string sourceUrl;
+            std::string uploadedPath;
+            if (body.contains("url") && body["url"].is_string() &&
+                !body["url"].get<std::string>().empty()) {
+                sourceUrl = body["url"].get<std::string>();
+            } else if (body.contains("contentBase64") && body["contentBase64"].is_string() &&
+                       !body["contentBase64"].get<std::string>().empty()) {
+                auto decoded = framedag_auth::base64Decode(body["contentBase64"].get<std::string>());
+                if (!decoded) {
+                    return jsonResponse(req, http::status::bad_request,
+                                        json{{"error", "invalid_base64"}}, ver);
+                }
+                if (decoded->empty()) {
+                    return jsonResponse(req, http::status::bad_request,
+                                        json{{"error", "empty_video_content"}}, ver);
+                }
+                std::string filename = "upload.webm";
+                if (body.contains("filename") && body["filename"].is_string() &&
+                    !body["filename"].get<std::string>().empty()) {
+                    filename = sanitizeUploadFilename(body["filename"].get<std::string>());
+                }
+                const std::filesystem::path uploadDir(m_config.uploadDir);
+                const std::string unique =
+                    "upload_" + std::to_string(nowMs()) + "_" + framedag_auth::randomBase64Url(6);
+                uploadedPath = (uploadDir / (unique + "_" + filename)).string();
+                if (!writeBinaryFile(uploadedPath, *decoded)) {
+                    return jsonResponse(req, http::status::internal_server_error,
+                                        json{{"error", "failed_to_save_upload"}}, ver);
+                }
+                sourceUrl = std::filesystem::absolute(uploadedPath).string();
+            } else {
+                return jsonResponse(req, http::status::bad_request,
+                                    json{{"error", "url or contentBase64 required"}}, ver);
             }
             grpc::ClientContext ctx;
             framedag::media_hub::MediaStreamingInRequest greq;
             greq.set_sessionid(sessionId);
             greq.mutable_pubinfo()->set_type("streaming");
-            greq.mutable_pubinfo()->mutable_connection()->set_url(body["url"].get<std::string>());
+            greq.mutable_pubinfo()->mutable_connection()->set_url(sourceUrl);
             if (body.contains("transportProtocol") && body["transportProtocol"].is_string()) {
                 greq.mutable_pubinfo()->mutable_connection()->set_transportprotocol(
                     body["transportProtocol"].get<std::string>());
@@ -1807,8 +1902,16 @@ EdgeApiServer::HttpResponse EdgeApiServer::handleRequest(const HttpRequest& req)
             framedag::media_hub::MediaStream rep;
             auto st = mediaHubStub(ep)->AddMediaStreamingIn(&ctx, greq, &rep);
             if (!st.ok()) {
+                if (!uploadedPath.empty()) {
+                    std::error_code ec;
+                    std::filesystem::remove(uploadedPath, ec);
+                }
                 return jsonResponse(req, http::status::internal_server_error,
                                     json{{"error", st.error_message()}}, ver);
+            }
+            if (!uploadedPath.empty() && !rep.id().empty()) {
+                std::lock_guard<std::mutex> lock(m_uploadMutex);
+                m_uploadedMediaFiles[sessionId + "/" + rep.id()] = uploadedPath;
             }
             return jsonResponse(req, http::status::ok, mediaStreamToJson(rep), ver);
         }

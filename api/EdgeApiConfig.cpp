@@ -43,6 +43,9 @@ EdgeApiConfig EdgeApiConfig::loadFromToml(std::string_view path)
         if (auto origin = (*api)["cors_allowed_origin"].value<std::string>(); origin && !origin->empty()) {
             cfg.corsAllowedOrigin = *origin;
         }
+        if (auto uploadDir = (*api)["upload_dir"].value<std::string>(); uploadDir && !uploadDir->empty()) {
+            cfg.uploadDir = *uploadDir;
+        }
         if (auto cert = (*api)["tls_cert"].value<std::string>()) {
             cfg.tlsCertFile = *cert;
         }

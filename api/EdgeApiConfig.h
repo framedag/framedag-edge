@@ -33,6 +33,7 @@ struct EdgeApiConfig {
     std::string httpIp = "127.0.0.1";
     uint16_t httpPort = 3000;
     std::string dbPath = "framedag_edge.db";
+    std::string uploadDir; // defaults to <db dir>/uploads
     std::string clusterManagerAddress;
     std::string mediaHubAddress;
     std::string portalHost = "127.0.0.1:8080";

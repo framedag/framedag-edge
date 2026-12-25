@@ -140,6 +140,8 @@ private:
     std::atomic<bool> m_tlsEnabled{false};
     std::atomic<uint16_t> m_listeningPort{0};
 
+    std::mutex m_uploadMutex;
+    std::unordered_map<std::string, std::string> m_uploadedMediaFiles;
     std::mutex m_grpcMutex;
     std::unordered_map<std::string, std::shared_ptr<grpc::Channel>> m_channels;
     std::unique_ptr<framedag::cluster_manager::ClusterManager::Stub> m_clusterStub;

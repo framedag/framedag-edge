@@ -34,6 +34,7 @@ void printUsage(const char* prog)
               << "  --ip <ip>                HTTP listen IP (default: 127.0.0.1)\n"
               << "  --port <port>            HTTP listen port (default: 3000)\n"
               << "  --db <path>              SQLite database path (default: framedag_edge.db)\n"
+              << "  --upload-dir <path>      Directory for uploaded streaming-in files (default: <db dir>/uploads)\n"
               << "  --cluster <addr>         ClusterManager gRPC address (ip:port)\n"
               << "  --media-hub <addr>      Direct MediaHub gRPC address (ip:port)\n"
               << "  --portal <host>          Default Portal host:port (default: 127.0.0.1:8080)\n"
@@ -76,6 +77,8 @@ int main(int argc, char** argv)
             cfg.httpPort = framedag_common::parseNumber<uint16_t>(argv[++i]).value_or(cfg.httpPort);
         } else if (arg == "--db" && i + 1 < argc) {
             cfg.dbPath = argv[++i];
+        } else if (arg == "--upload-dir" && i + 1 < argc) {
+            cfg.uploadDir = argv[++i];
         } else if (arg == "--cluster" && i + 1 < argc) {
             cfg.clusterManagerAddress = argv[++i];
         } else if (arg == "--media-hub" && i + 1 < argc) {

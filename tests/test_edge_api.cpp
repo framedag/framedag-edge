@@ -3,9 +3,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #include <charconv>
+#include <filesystem>
 #include <memory>
 #include <string>
 #include <string_view>
+#include <unistd.h>
 
 #include <asio/ip/tcp.hpp>
 #include <asio/read.hpp>
@@ -252,6 +254,13 @@ TEST(EdgeApiTest, HttpRestAndOamProxyToMediaHub)
     apiCfg.bootstrapAdminPassword = "TestPassword!23";
     apiCfg.bootstrapApiKey = bootstrapKey.fullKey;
     apiCfg.internalToken = "test-internal-token";
+    const std::filesystem::path uploadDir =
+        std::filesystem::temp_directory_path() /
+        ("framedag_edge_upload_test_" + std::to_string(::getpid()));
+    std::error_code ec;
+    std::filesystem::remove_all(uploadDir, ec);
+    std::filesystem::create_directories(uploadDir, ec);
+    apiCfg.uploadDir = uploadDir.string();
     framedag_edge::EdgeApiServer apiServer(apiCfg);
     ASSERT_TRUE(apiServer.start());
     const uint16_t port = apiServer.listeningPort();
@@ -423,6 +432,22 @@ TEST(EdgeApiTest, HttpRestAndOamProxyToMediaHub)
     EXPECT_EQ(doHttpRequest(
                   port, "POST", "/v1/sessions/" + sessionId + "/streaming-ins", R"({"bad":"body"})", auth).status,
               400);
+    // Invalid base64 upload is rejected before touching MediaHub.
+    EXPECT_EQ(doHttpRequest(
+                  port, "POST", "/v1/sessions/" + sessionId + "/streaming-ins",
+                  json{{"filename", "bad.webm"}, {"contentBase64", "***"}}.dump(), auth).status,
+              400);
+    // Valid upload reaches MediaHub mock (no streaming agent -> 500) and the saved
+    // temporary file is removed on failure.
+    EXPECT_EQ(doHttpRequest(
+                  port, "POST", "/v1/sessions/" + sessionId + "/streaming-ins",
+                  json{{"filename", "clip.webm"},
+                       {"contentBase64", framedag_auth::base64Encode("fake-video")}}.dump(),
+                  auth).status,
+              500);
+    EXPECT_FALSE(std::filesystem::exists(uploadDir) &&
+                 std::filesystem::is_directory(uploadDir) &&
+                 !std::filesystem::is_empty(uploadDir));
     EXPECT_EQ(doHttpRequest(
                   port, "POST", "/v1/sessions/" + sessionId + "/streaming-ins",
                   R"({"url":"rtsp://127.0.0.1:554/stream"})", auth).status,
@@ -452,6 +477,7 @@ TEST(EdgeApiTest, HttpRestAndOamProxyToMediaHub)
     EXPECT_EQ(delMediaSessionRes.status, 200);
 
     apiServer.stop();
+    std::filesystem::remove_all(uploadDir, ec);
     confSvc.shutdown();
     confServer->Shutdown();
     cmSvc.shutdown();

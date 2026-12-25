@@ -55,7 +55,7 @@ cmake -S . -B build -G Ninja -DFRAMEDAG_EDGE_BUILD_TESTS=OFF
 
 构建产物：
 
-- `build/bin/framedag_api`
+- `build/bin/framedag_edge_api`
 - `build/bin/framedag_portal`
 
 ## 构建 Edge Console
@@ -84,6 +84,22 @@ Edge API 可通过 `--demo-dir <path>` 托管控制台构建产物（`console/di
 - `FRAMEDAG_IP`、`FRAMEDAG_CLUSTER_PORT`、`FRAMEDAG_MEDIA_HUB_PORT`
 - `FRAMEDAG_EDGE_API_PORT`、`FRAMEDAG_PORTAL_PORT`、`FRAMEDAG_DB_PATH`
 - `FRAMEDAG_BOOTSTRAP_API_KEY`、`FRAMEDAG_TLS_CERT`、`FRAMEDAG_TLS_KEY`、`FRAMEDAG_DEMO_DIR`
+- Edge API `--upload-dir` / `[api] upload_dir`（默认 `<db 目录>/uploads`）
+
+### 本地视频 streaming-in 上传
+
+`POST /v1/sessions/:session/streaming-ins` 支持三种来源：
+
+```json
+{ "url": "/shared/videos/sample.webm", "transportProtocol": "tcp" }
+```
+
+```json
+{ "filename": "sample.webm", "contentBase64": "<base64 bytes>", "transportProtocol": "tcp" }
+```
+
+- `contentBase64` 会写入 `upload_dir`（文件名中的目录分隔符与特殊字符会被清理），并以绝对路径启动 StreamingAgent；
+- 删除对应 `DELETE /v1/sessions/:session/media-streams/:id` 时会同时删除该上传文件；启动失败也会立即删除临时文件。
 
 ## 测试
 
@@ -93,7 +109,7 @@ ctest --test-dir build --output-on-failure --timeout 60
 
 测试覆盖：
 
-- `test_api`：REST API、会话、媒体流 OAM 代理
+- `test_edge_api`：REST API、会话、媒体流 OAM 代理与 streaming-in 上传校验
 - `test_auth_and_oidc`：Ed25519 JWT、Refresh Cookie 轮换、API Key、OIDC
 - `test_p1_reliability`：Cluster Worker 重连、Portal/Management 可靠性
 - `test_portal_e2e`：完整 Portal WebSocket / SFU / MCU 工作流
