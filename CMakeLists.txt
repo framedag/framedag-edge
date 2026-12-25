@@ -72,9 +72,32 @@ if(NOT TARGET ixwebsocket)
   add_subdirectory(third_party/ixwebsocket EXCLUDE_FROM_ALL)
 endif()
 
+set(FRAMEDAG_CONTRACTS_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../framedag-contracts" CACHE PATH "Path to framedag-contracts repository")
+if(NOT EXISTS "${FRAMEDAG_CONTRACTS_ROOT}/proto/media_hub.proto")
+  message(FATAL_ERROR "framedag-contracts not found at ${FRAMEDAG_CONTRACTS_ROOT}; set -DFRAMEDAG_CONTRACTS_ROOT=...")
+endif()
 find_program(PROTOC_EXECUTABLE protoc REQUIRED)
 find_program(GRPC_CPP_PLUGIN grpc_cpp_plugin REQUIRED)
-file(GLOB EDGE_PROTO_FILES "${CMAKE_CURRENT_SOURCE_DIR}/contracts/proto/*.proto")
+set(EDGE_PROTO_NAMES
+  format.proto
+  internal.proto
+  node_manager.proto
+  access_agent.proto
+  process_agent.proto
+  cluster_manager.proto
+  media_hub.proto
+  webrtc_agent.proto
+  audio_agent.proto
+  video_agent.proto
+  recording_agent.proto
+  streaming_agent.proto
+  sip_gateway.proto
+  platform_agent.proto
+)
+set(EDGE_PROTO_FILES "")
+foreach(PROTO_NAME IN LISTS EDGE_PROTO_NAMES)
+  list(APPEND EDGE_PROTO_FILES "${FRAMEDAG_CONTRACTS_ROOT}/proto/${PROTO_NAME}")
+endforeach()
 set(EDGE_PROTO_SRCS "")
 set(EDGE_PROTO_HDRS "")
 set(EDGE_PROTO_GEN_DIR "${CMAKE_CURRENT_BINARY_DIR}/contracts/proto")
@@ -88,7 +111,7 @@ foreach(PROTO_PATH IN LISTS EDGE_PROTO_FILES)
   add_custom_command(
     OUTPUT "${PB_CC}" "${PB_H}" "${GRPC_CC}" "${GRPC_H}"
     COMMAND "${PROTOC_EXECUTABLE}"
-      "--proto_path=${CMAKE_CURRENT_SOURCE_DIR}/contracts/proto"
+      "--proto_path=${FRAMEDAG_CONTRACTS_ROOT}/proto"
       "--cpp_out=${EDGE_PROTO_GEN_DIR}"
       "--grpc_out=${EDGE_PROTO_GEN_DIR}"
       "--experimental_allow_proto3_optional"

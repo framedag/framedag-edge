@@ -6,7 +6,7 @@
 - **Edge API (`api/`)**：HTTP REST、SQLite 状态存储、API Key / JWT / OIDC / Token 签发（`framedag_edge_api`）
 - **Edge Console (`console/`)**：React + Vite 管理控制台（`framedag-edge-console`）
 - **Demo (`demo/`)**：单文件浏览器测试控制台
-- **Contracts (`contracts/proto/`)**：与 framedag 媒体核心的 proto 契约快照
+- **Contracts (`contracts/`)**：独立 `framedag-contracts` 仓库契约说明（通过 `FRAMEDAG_CONTRACTS_ROOT` 引用）
 - **SDK (`sdk/`)**：edge 所需的 auth / net / common / cluster client 公共能力
 - **Tests (`tests/`)**：Edge API、Portal、认证与 WHIP/WHEP 集成测试
 
