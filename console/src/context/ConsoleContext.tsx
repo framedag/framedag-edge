@@ -1,3 +1,7 @@
+// Copyright (C) <2026> FrameDAG
+//
+// SPDX-License-Identifier: Apache-2.0
+
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 
 import { FrameDAGManagementClient } from '@/lib/api'

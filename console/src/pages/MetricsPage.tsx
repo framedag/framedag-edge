@@ -1,3 +1,7 @@
+// Copyright (C) <2026> FrameDAG
+//
+// SPDX-License-Identifier: Apache-2.0
+
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Activity, Code2, RefreshCw, Search, Table as TableIcon } from 'lucide-react'
 

@@ -1,3 +1,7 @@
+// Copyright (C) <2026> FrameDAG
+//
+// SPDX-License-Identifier: Apache-2.0
+
 export interface DecodedJwtResult {
   header: Record<string, unknown>
   payload: Record<string, unknown>

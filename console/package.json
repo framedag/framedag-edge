@@ -2,6 +2,7 @@
   "name": "framedag-edge-console",
   "private": true,
   "version": "0.0.0",
+  "license": "Apache-2.0",
   "description": "FrameDAG Edge Console — C++20 WebRTC & Media Server control plane",
   "homepage": "https://framedag.com",
   "type": "module",

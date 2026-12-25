@@ -1,3 +1,7 @@
+// Copyright (C) <2026> FrameDAG
+//
+// SPDX-License-Identifier: Apache-2.0
+
 import { useCallback, useEffect, useState } from 'react'
 import { Ban, History, KeyRound, Plus, ShieldCheck, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'

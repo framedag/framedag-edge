@@ -1,3 +1,7 @@
+// Copyright (C) <2026> FrameDAG
+//
+// SPDX-License-Identifier: Apache-2.0
+
 import { useState } from 'react'
 import { ExternalLink, KeyRound, Loader2, LogIn, Settings2, ShieldCheck } from 'lucide-react'
 import { toast } from 'sonner'

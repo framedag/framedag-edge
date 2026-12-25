@@ -115,3 +115,10 @@ ctest --test-dir build --output-on-failure --timeout 60
 - `test_portal_e2e`：完整 Portal WebSocket / SFU / MCU 工作流
 - `test_streaming_and_whip_whep`：Streaming Agent + Portal WHIP/WHEP
 - `test_tls_wss_https`：HTTPS / WSS / Token 校验
+
+## 许可证
+
+Apache-2.0（见 [`LICENSE`](LICENSE)、[`NOTICE`](NOTICE)）。
+
+- 第三方组件与依赖许可证汇总见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。
+- 分发二进制/构建产物时请一并附带 `LICENSE`、`NOTICE`、`THIRD_PARTY_NOTICES.md` 及 `third_party/` 下各组件的许可文本（Asio、Crow、IXWebSocket 等）。
