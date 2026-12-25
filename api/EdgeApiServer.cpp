@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-#include "ManagementApiServer.h"
+#include "EdgeApiServer.h"
 
 #include <algorithm>
 #include <cctype>
@@ -24,9 +24,9 @@
 #include <Metrics.h>
 #include "CrowBridge.h"
 
-namespace framedag_mgmt {
+namespace framedag_edge {
 
-DEFINE_LOGGER(ManagementApiServer, "framedag.ManagementApiServer");
+DEFINE_LOGGER(EdgeApiServer, "framedag.EdgeApiServer");
 
 namespace {
 
@@ -110,7 +110,7 @@ std::optional<std::string> readTextFile(const std::string& path)
                        std::istreambuf_iterator<char>());
 }
 
-std::string extractBearerToken(const ManagementApiServer::HttpRequest& req)
+std::string extractBearerToken(const EdgeApiServer::HttpRequest& req)
 {
     auto it = req.find(http::field::authorization);
     if (it == req.end()) {
@@ -123,7 +123,7 @@ std::string extractBearerToken(const ManagementApiServer::HttpRequest& req)
     return {};
 }
 
-std::string extractCookie(const ManagementApiServer::HttpRequest& req, std::string_view name)
+std::string extractCookie(const EdgeApiServer::HttpRequest& req, std::string_view name)
 {
     auto it = req.find(http::field::cookie);
     if (it == req.end()) {
@@ -181,7 +181,7 @@ bool claimHasRole(const json& claims, const std::string& claimName, const std::s
 
 } // namespace
 
-const std::vector<std::string>& ManagementApiServer::allAdminScopes()
+const std::vector<std::string>& EdgeApiServer::allAdminScopes()
 {
     static const std::vector<std::string> kScopes = {
         "sessions:read",
@@ -197,14 +197,14 @@ const std::vector<std::string>& ManagementApiServer::allAdminScopes()
 
 namespace {
 
-struct ManagementHttpMiddleware {
+struct EdgeHttpMiddleware {
     using Handler = std::function<void(const crow::request&, crow::response&)>;
     struct context {};
 
     Handler handler;
     Handler afterHandler;
 
-    ManagementHttpMiddleware(Handler h = {}, Handler after = {})
+    EdgeHttpMiddleware(Handler h = {}, Handler after = {})
         : handler(std::move(h))
         , afterHandler(std::move(after))
     {
@@ -231,14 +231,14 @@ struct ManagementHttpMiddleware {
 
 } // namespace
 
-struct ManagementApiServer::Impl {
-    using App = crow::App<ManagementHttpMiddleware>;
+struct EdgeApiServer::Impl {
+    using App = crow::App<EdgeHttpMiddleware>;
 
-    Impl(ManagementApiServer* owner, const ManagementApiConfig& config)
+    Impl(EdgeApiServer* owner, const EdgeApiConfig& config)
         : m_owner(owner)
     {
         m_app = std::make_unique<App>(
-            ManagementHttpMiddleware{
+            EdgeHttpMiddleware{
                 [this](const crow::request& crowReq, crow::response& crowRes) {
                     const HttpRequest req = framedag_net::crow_bridge::fromCrow(crowReq);
                     const HttpResponse res = m_owner->handleRequest(req);
@@ -330,24 +330,24 @@ private:
         }
     }
 
-    ManagementApiServer* m_owner;
+    EdgeApiServer* m_owner;
     bool m_tlsEnabled = false;
     std::unique_ptr<App> m_app;
     std::future<void> m_future;
     bool m_started = false;
 };
 
-ManagementApiServer::ManagementApiServer(ManagementApiConfig config)
+EdgeApiServer::EdgeApiServer(EdgeApiConfig config)
     : m_config(std::move(config))
 {
 }
 
-ManagementApiServer::~ManagementApiServer()
+EdgeApiServer::~EdgeApiServer()
 {
     stop();
 }
 
-bool ManagementApiServer::start()
+bool EdgeApiServer::start()
 {
     if (m_running.exchange(true, std::memory_order_acq_rel)) {
         return true;
@@ -380,7 +380,7 @@ bool ManagementApiServer::start()
     } else if (!m_store.hasAnyAdminUser()) {
         const std::string generatedPwd = framedag_auth::randomBase64Url(18);
         if (m_store.ensureAdminUser(m_config.bootstrapAdminUser, generatedPwd, "admin")) {
-            std::cout << "[framedag_management_api] Generated initial admin credentials -> username: "
+            std::cout << "[framedag_edge_api] Generated initial admin credentials -> username: "
                       << m_config.bootstrapAdminUser << " password: " << generatedPwd << '\n';
         } else {
             ELOG_ERROR("Failed to create generated bootstrap admin user");
@@ -416,7 +416,7 @@ bool ManagementApiServer::start()
     try {
         m_impl = std::make_unique<Impl>(this, m_config);
         if (!m_impl->start()) {
-            ELOG_ERROR("Failed to start Management API server %s:%u",
+            ELOG_ERROR("Failed to start Edge API server %s:%u",
                        m_config.httpIp.c_str(), m_config.httpPort);
             m_impl.reset();
             m_store.close();
@@ -426,7 +426,7 @@ bool ManagementApiServer::start()
         m_tlsEnabled.store(m_impl->tlsEnabled(), std::memory_order_release);
         m_listeningPort.store(m_impl->port(), std::memory_order_release);
     } catch (const std::exception& ex) {
-        ELOG_ERROR("Failed to start Management API server %s:%u: %s",
+        ELOG_ERROR("Failed to start Edge API server %s:%u: %s",
                    m_config.httpIp.c_str(), m_config.httpPort, ex.what());
         m_impl.reset();
         m_tlsEnabled.store(false, std::memory_order_release);
@@ -436,7 +436,7 @@ bool ManagementApiServer::start()
         return false;
     }
 
-    ELOG_INFO("ManagementApiServer listening on %s://%s:%u (kid=%s, oidc=%s, db=%s)",
+    ELOG_INFO("EdgeApiServer listening on %s://%s:%u (kid=%s, oidc=%s, db=%s)",
               isTlsEnabled() ? "https" : "http",
               m_config.httpIp.c_str(),
               listeningPort(),
@@ -446,7 +446,7 @@ bool ManagementApiServer::start()
     return true;
 }
 
-void ManagementApiServer::stop()
+void EdgeApiServer::stop()
 {
     if (!m_running.exchange(false, std::memory_order_acq_rel)) {
         return;
@@ -460,7 +460,7 @@ void ManagementApiServer::stop()
     m_store.close();
 }
 
-void ManagementApiServer::applyCorsHeaders(const HttpRequest& req, HttpResponse& res) const
+void EdgeApiServer::applyCorsHeaders(const HttpRequest& req, HttpResponse& res) const
 {
     auto originIt = req.find(http::field::origin);
     if (m_config.corsAllowedOrigin == "*" && originIt != req.end()) {
@@ -478,7 +478,7 @@ void ManagementApiServer::applyCorsHeaders(const HttpRequest& req, HttpResponse&
     res.set(http::field::access_control_allow_headers, "Content-Type, Authorization");
 }
 
-ManagementApiServer::HttpResponse ManagementApiServer::jsonResponse(
+EdgeApiServer::HttpResponse EdgeApiServer::jsonResponse(
     const HttpRequest& req, framedag_net::http::Status status, const json& body, unsigned version)
 {
     HttpResponse res{status, version};
@@ -489,7 +489,7 @@ ManagementApiServer::HttpResponse ManagementApiServer::jsonResponse(
     return res;
 }
 
-ManagementApiServer::HttpResponse ManagementApiServer::textResponse(
+EdgeApiServer::HttpResponse EdgeApiServer::textResponse(
     const HttpRequest& req,
     framedag_net::http::Status status,
     const std::string& body,
@@ -504,7 +504,7 @@ ManagementApiServer::HttpResponse ManagementApiServer::textResponse(
     return res;
 }
 
-ManagementApiServer::HttpResponse ManagementApiServer::authErrorResponse(
+EdgeApiServer::HttpResponse EdgeApiServer::authErrorResponse(
     const HttpRequest& req, unsigned version, const std::string& message)
 {
     HttpResponse res{http::status::unauthorized, version};
@@ -516,7 +516,7 @@ ManagementApiServer::HttpResponse ManagementApiServer::authErrorResponse(
     return res;
 }
 
-ManagementApiServer::HttpResponse ManagementApiServer::forbiddenResponse(
+EdgeApiServer::HttpResponse EdgeApiServer::forbiddenResponse(
     const HttpRequest& req, unsigned version, const std::string& requiredScope)
 {
     return jsonResponse(
@@ -526,7 +526,7 @@ ManagementApiServer::HttpResponse ManagementApiServer::forbiddenResponse(
         version);
 }
 
-void ManagementApiServer::setRefreshCookie(HttpResponse& res,
+void EdgeApiServer::setRefreshCookie(HttpResponse& res,
                                            const std::string& rawToken,
                                            int maxAgeSec) const
 {
@@ -539,7 +539,7 @@ void ManagementApiServer::setRefreshCookie(HttpResponse& res,
     res.set(http::field::set_cookie, cookie);
 }
 
-std::string ManagementApiServer::issueAccessToken(const std::string& sub,
+std::string EdgeApiServer::issueAccessToken(const std::string& sub,
                                                   const std::string& name,
                                                   const std::string& role,
                                                   const std::string& kind,
@@ -548,7 +548,7 @@ std::string ManagementApiServer::issueAccessToken(const std::string& sub,
     const int64_t now = nowSec();
     json claims = {
         {"iss", m_config.issuer},
-        {"aud", "framedag-management-api"},
+        {"aud", "framedag-edge-api"},
         {"sub", sub},
         {"name", name},
         {"role", role},
@@ -563,7 +563,7 @@ std::string ManagementApiServer::issueAccessToken(const std::string& sub,
     return framedag_auth::signJwtEd25519(claims, m_signingKey);
 }
 
-bool ManagementApiServer::isOidcEmailAllowed(const json& claims) const
+bool EdgeApiServer::isOidcEmailAllowed(const json& claims) const
 {
     if (m_config.oidc.allowedEmails.empty()) {
         return true;
@@ -580,7 +580,7 @@ bool ManagementApiServer::isOidcEmailAllowed(const json& claims) const
     return false;
 }
 
-std::vector<std::string> ManagementApiServer::mapOidcScopes(const json& claims,
+std::vector<std::string> EdgeApiServer::mapOidcScopes(const json& claims,
                                                             std::string& roleOut) const
 {
     if (claimHasRole(claims, m_config.oidc.roleClaim, m_config.oidc.adminRoleValue)) {
@@ -591,7 +591,7 @@ std::vector<std::string> ManagementApiServer::mapOidcScopes(const json& claims,
     return m_config.oidc.defaultScopes;
 }
 
-json ManagementApiServer::buildAuthConfigJson()
+json EdgeApiServer::buildAuthConfigJson()
 {
     json out = {
         {"issuer", m_config.issuer},
@@ -624,7 +624,7 @@ json ManagementApiServer::buildAuthConfigJson()
     return out;
 }
 
-std::optional<AuthPrincipal> ManagementApiServer::authenticate(const HttpRequest& req,
+std::optional<AuthPrincipal> EdgeApiServer::authenticate(const HttpRequest& req,
                                                                std::string& errorOut)
 {
     const std::string token = extractBearerToken(req);
@@ -672,7 +672,7 @@ std::optional<AuthPrincipal> ManagementApiServer::authenticate(const HttpRequest
     {
         framedag_auth::JwtVerifyOptions opts;
         opts.expectedIssuer = m_config.issuer;
-        opts.expectedAudience = "framedag-management-api";
+        opts.expectedAudience = "framedag-edge-api";
         opts.expectedType = "access";
         json payload;
         std::string jwtErr;
@@ -718,7 +718,7 @@ std::optional<AuthPrincipal> ManagementApiServer::authenticate(const HttpRequest
     return std::nullopt;
 }
 
-std::shared_ptr<grpc::Channel> ManagementApiServer::getOrCreateChannel(const std::string& endpoint)
+std::shared_ptr<grpc::Channel> EdgeApiServer::getOrCreateChannel(const std::string& endpoint)
 {
     std::scoped_lock lock(m_grpcMutex);
     auto it = m_channels.find(endpoint);
@@ -730,7 +730,7 @@ std::shared_ptr<grpc::Channel> ManagementApiServer::getOrCreateChannel(const std
     return ch;
 }
 
-framedag::cluster_manager::ClusterManager::Stub* ManagementApiServer::clusterStub()
+framedag::cluster_manager::ClusterManager::Stub* EdgeApiServer::clusterStub()
 {
     if (m_config.clusterManagerAddress.empty()) {
         return nullptr;
@@ -745,13 +745,13 @@ framedag::cluster_manager::ClusterManager::Stub* ManagementApiServer::clusterStu
     return m_clusterStub.get();
 }
 
-std::unique_ptr<framedag::media_hub::MediaHub::Stub> ManagementApiServer::mediaHubStub(
+std::unique_ptr<framedag::media_hub::MediaHub::Stub> EdgeApiServer::mediaHubStub(
     const std::string& endpoint)
 {
     return framedag::media_hub::MediaHub::NewStub(getOrCreateChannel(endpoint));
 }
 
-std::string ManagementApiServer::resolveMediaHubEndpoint(const std::string& sessionId,
+std::string EdgeApiServer::resolveMediaHubEndpoint(const std::string& sessionId,
                                                            bool scheduleIfMissing)
 {
     if (auto* cm = clusterStub()) {
@@ -792,7 +792,7 @@ std::string ManagementApiServer::resolveMediaHubEndpoint(const std::string& sess
     return m_config.mediaHubAddress;
 }
 
-std::string ManagementApiServer::resolvePortalHost(const std::string& sessionId,
+std::string EdgeApiServer::resolvePortalHost(const std::string& sessionId,
                                                    const json& preference,
                                                    bool& secureOut)
 {
@@ -823,7 +823,7 @@ std::string ManagementApiServer::resolvePortalHost(const std::string& sessionId,
     return m_config.portalHost;
 }
 
-json ManagementApiServer::endpointToJson(const framedag::media_hub::Endpoint& p)
+json EdgeApiServer::endpointToJson(const framedag::media_hub::Endpoint& p)
 {
     json j = {
         {"id", p.id()},
@@ -841,7 +841,7 @@ json ManagementApiServer::endpointToJson(const framedag::media_hub::Endpoint& p)
     return j;
 }
 
-json ManagementApiServer::mediaStreamToJson(const framedag::media_hub::MediaStream& s)
+json EdgeApiServer::mediaStreamToJson(const framedag::media_hub::MediaStream& s)
 {
     json tracks = json::array();
     for (const auto& t : s.media().tracks()) {
@@ -871,7 +871,7 @@ json ManagementApiServer::mediaStreamToJson(const framedag::media_hub::MediaStre
     };
 }
 
-json ManagementApiServer::apiKeyToJson(const ApiKeyRecord& k)
+json EdgeApiServer::apiKeyToJson(const ApiKeyRecord& k)
 {
     return json{
         {"id", k.id},
@@ -887,7 +887,7 @@ json ManagementApiServer::apiKeyToJson(const ApiKeyRecord& k)
     };
 }
 
-ManagementApiServer::HttpResponse ManagementApiServer::handleRequest(const HttpRequest& req)
+EdgeApiServer::HttpResponse EdgeApiServer::handleRequest(const HttpRequest& req)
 {
     const unsigned ver = req.version();
     const auto method = req.method();
@@ -895,7 +895,7 @@ ManagementApiServer::HttpResponse ManagementApiServer::handleRequest(const HttpR
     const auto parts = splitPath(std::string(req.target()), query);
 
     framedag_base::MetricsRegistry::instance().incrementCounter(
-        "framedag_mgmt_http_requests_total", 1.0, "Total HTTP requests handled by framedag_management_api");
+        "framedag_edge_http_requests_total", 1.0, "Total HTTP requests handled by framedag_edge_api");
 
     // CORS preflight
     if (method == http::verb::options) {
@@ -945,7 +945,7 @@ ManagementApiServer::HttpResponse ManagementApiServer::handleRequest(const HttpR
         const std::string presented = extractBearerToken(req);
         if (presented.empty() || !framedag_auth::constantTimeEquals(presented, m_effectiveInternalToken)) {
             framedag_base::MetricsRegistry::instance().incrementCounter(
-                "framedag_mgmt_auth_failures_total", 1.0, "Total authentication failures");
+                "framedag_edge_auth_failures_total", 1.0, "Total authentication failures");
             return authErrorResponse(req, ver, "Invalid internal token");
         }
         auto body = json::parse(req.body(), nullptr, false);
@@ -967,7 +967,7 @@ ManagementApiServer::HttpResponse ManagementApiServer::handleRequest(const HttpR
                 req, http::status::unauthorized, json{{"error", "token expired or already used"}}, ver);
         }
         framedag_base::MetricsRegistry::instance().incrementCounter(
-            "framedag_mgmt_tokens_verified_total", 1.0, "Total session tokens verified and consumed");
+            "framedag_edge_tokens_verified_total", 1.0, "Total session tokens verified and consumed");
         return jsonResponse(req, http::status::ok,
                             json{{"jti", rec->jti},
                                  {"session", rec->sessionId},
@@ -994,7 +994,7 @@ ManagementApiServer::HttpResponse ManagementApiServer::handleRequest(const HttpR
             auto user = m_store.getAdminByUsername(username);
             if (!user || user->disabled || !framedag_auth::verifyPasswordScrypt(password, user->passwordHash)) {
                 framedag_base::MetricsRegistry::instance().incrementCounter(
-                    "framedag_mgmt_auth_failures_total", 1.0, "Total authentication failures");
+                    "framedag_edge_auth_failures_total", 1.0, "Total authentication failures");
                 return authErrorResponse(req, ver, "Invalid username or password");
             }
             const auto& scopes = allAdminScopes();
@@ -1079,7 +1079,7 @@ ManagementApiServer::HttpResponse ManagementApiServer::handleRequest(const HttpR
             std::string verifyErr;
             if (!m_oidcJwks->verifyJwt(idToken, opts, claims, verifyErr)) {
                 framedag_base::MetricsRegistry::instance().incrementCounter(
-                    "framedag_mgmt_auth_failures_total", 1.0, "Total authentication failures");
+                    "framedag_edge_auth_failures_total", 1.0, "Total authentication failures");
                 return authErrorResponse(req, ver, "OIDC verification failed: " + verifyErr);
             }
             if (!isOidcEmailAllowed(claims)) {
@@ -1182,7 +1182,7 @@ ManagementApiServer::HttpResponse ManagementApiServer::handleRequest(const HttpR
     auto principal = authenticate(req, authErr);
     if (!principal) {
         framedag_base::MetricsRegistry::instance().incrementCounter(
-            "framedag_mgmt_auth_failures_total", 1.0, "Total authentication failures");
+            "framedag_edge_auth_failures_total", 1.0, "Total authentication failures");
         return authErrorResponse(req, ver, authErr.empty() ? "Authentication failed" : authErr);
     }
 
@@ -1314,7 +1314,7 @@ ManagementApiServer::HttpResponse ManagementApiServer::handleRequest(const HttpR
                                     json{{"error", "Create session failed"}}, ver);
             }
             framedag_base::MetricsRegistry::instance().incrementCounter(
-                "framedag_mgmt_sessions_created_total", 1.0, "Total sessions created");
+                "framedag_edge_sessions_created_total", 1.0, "Total sessions created");
             m_store.appendAuditLog(
                 principal->id, principal->kindString(), "session.create", (*session)["_id"].get<std::string>(), 200);
             return jsonResponse(req, http::status::ok, *session, ver);
@@ -1456,7 +1456,7 @@ ManagementApiServer::HttpResponse ManagementApiServer::handleRequest(const HttpR
             };
             const std::string sessionJwt = framedag_auth::signJwtEd25519(claims, m_signingKey);
             framedag_base::MetricsRegistry::instance().incrementCounter(
-                "framedag_mgmt_tokens_issued_total", 1.0, "Total session access tokens issued");
+                "framedag_edge_tokens_issued_total", 1.0, "Total session access tokens issued");
             m_store.appendAuditLog(
                 principal->id, principal->kindString(), "token.create", sessionId + ":" + user, 200);
             return textResponse(req, http::status::ok, sessionJwt, ver);
@@ -1937,4 +1937,4 @@ ManagementApiServer::HttpResponse ManagementApiServer::handleRequest(const HttpR
     return jsonResponse(req, http::status::not_found, json{{"error", "not found"}}, ver);
 }
 
-} // namespace framedag_mgmt
+} // namespace framedag_edge

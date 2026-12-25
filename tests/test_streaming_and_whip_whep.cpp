@@ -25,7 +25,7 @@ extern "C" {
 #include <MediaHubService.h>
 #include <FFmpegFrameEncoder.h>
 #include <I420Buffer.h>
-#include <ManagementApiServer.h>
+#include <EdgeApiServer.h>
 #include <MediaRecorder.h>
 #include <PortalServer.h>
 #include <StreamingAgentService.h>

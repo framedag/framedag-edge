@@ -67,7 +67,7 @@ function(edge_add_test NAME)
   target_include_directories(${NAME} PRIVATE ${EDGE_TEST_CORE_INCLUDES})
   target_link_libraries(${NAME} PRIVATE
     framedag_portal_lib
-    framedag_management_api_lib
+    framedag_edge_api_lib
     framedag_edge_protos
     ${EDGE_CORE_MEDIA_LIBS}
     ${EDGE_CORE_EXTRA_LIBS}
@@ -80,7 +80,7 @@ function(edge_add_test NAME)
   )
 endfunction()
 
-edge_add_test(test_management_api test_management_api.cpp)
+edge_add_test(test_edge_api test_edge_api.cpp)
 edge_add_test(test_auth_and_oidc test_auth_and_oidc.cpp)
 edge_add_test(test_p1_reliability test_p1_reliability.cpp)
 edge_add_test(test_portal_e2e test_portal_e2e.cpp)
@@ -90,7 +90,7 @@ target_compile_definitions(test_tls_wss_https PRIVATE FRAMEDAG_DEMO_DIR="${CMAKE
 target_include_directories(test_tls_wss_https PRIVATE ${EDGE_TEST_CORE_INCLUDES})
 target_link_libraries(test_tls_wss_https PRIVATE
   framedag_portal_lib
-  framedag_management_api_lib
+  framedag_edge_api_lib
   framedag_edge_protos
   ${EDGE_CORE_MEDIA_LIBS}
   ${EDGE_CORE_EXTRA_LIBS}

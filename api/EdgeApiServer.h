@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-#ifndef FRAMEDAG_MANAGEMENT_API_SERVER_H_
-#define FRAMEDAG_MANAGEMENT_API_SERVER_H_
+#ifndef FRAMEDAG_EDGE_API_SERVER_H_
+#define FRAMEDAG_EDGE_API_SERVER_H_
 
 #include <atomic>
 #include <cstdint>
@@ -22,13 +22,13 @@
 #include <Jwt.h>
 #include <logger.h>
 
-#include "ManagementApiConfig.h"
-#include "ManagementStore.h"
+#include "EdgeApiConfig.h"
+#include "EdgeStore.h"
 #include "NetHttp.h"
 #include "cluster_manager.grpc.pb.h"
 #include "media_hub.grpc.pb.h"
 
-namespace framedag_mgmt {
+namespace framedag_edge {
 
 struct AuthPrincipal {
     enum class Kind { AdminUser, OidcUser, ApiKey };
@@ -59,18 +59,18 @@ struct AuthPrincipal {
     }
 };
 
-class ManagementApiServer {
+class EdgeApiServer {
     DECLARE_LOGGER();
 
 public:
     using HttpRequest = framedag_net::http::HttpRequest;
     using HttpResponse = framedag_net::http::HttpResponse;
 
-    explicit ManagementApiServer(ManagementApiConfig config);
-    ~ManagementApiServer();
+    explicit EdgeApiServer(EdgeApiConfig config);
+    ~EdgeApiServer();
 
-    ManagementApiServer(const ManagementApiServer&) = delete;
-    ManagementApiServer& operator=(const ManagementApiServer&) = delete;
+    EdgeApiServer(const EdgeApiServer&) = delete;
+    EdgeApiServer& operator=(const EdgeApiServer&) = delete;
 
     bool start();
     void stop();
@@ -80,7 +80,7 @@ public:
     {
         return m_tlsEnabled.load(std::memory_order_acquire);
     }
-    [[nodiscard]] ManagementStore* store() noexcept { return &m_store; }
+    [[nodiscard]] EdgeStore* store() noexcept { return &m_store; }
     [[nodiscard]] const framedag_auth::Ed25519KeyPair& signingKey() const noexcept { return m_signingKey; }
     [[nodiscard]] const std::string& internalToken() const noexcept { return m_effectiveInternalToken; }
 
@@ -129,8 +129,8 @@ private:
     static nlohmann::json apiKeyToJson(const ApiKeyRecord& k);
     static const std::vector<std::string>& allAdminScopes();
 
-    ManagementApiConfig m_config;
-    ManagementStore m_store;
+    EdgeApiConfig m_config;
+    EdgeStore m_store;
     framedag_auth::Ed25519KeyPair m_signingKey;
     std::string m_effectiveInternalToken;
     std::unique_ptr<framedag_auth::JwksClient> m_oidcJwks;
@@ -145,6 +145,6 @@ private:
     std::unique_ptr<framedag::cluster_manager::ClusterManager::Stub> m_clusterStub;
 };
 
-} // namespace framedag_mgmt
+} // namespace framedag_edge
 
-#endif // FRAMEDAG_MANAGEMENT_API_SERVER_H_
+#endif // FRAMEDAG_EDGE_API_SERVER_H_

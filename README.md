@@ -3,12 +3,12 @@
 **FrameDAG Edge** 是 FrameDAG 媒体服务器体系的独立边缘接入与管理控制面仓库，包含：
 
 - **Portal (`portal/`)**：WebSocket / WHIP / WHEP 信令与接入网关（`framedag_portal`）
-- **Management API (`management_api/`)**：HTTP REST、SQLite 状态存储、API Key / JWT / OIDC / Token 签发（`framedag_management_api`）
-- **Management Console (`management_console/`)**：React + Vite 管理控制台
+- **Edge API (`api/`)**：HTTP REST、SQLite 状态存储、API Key / JWT / OIDC / Token 签发（`framedag_edge_api`）
+- **Edge Console (`console/`)**：React + Vite 管理控制台（`framedag-edge-console`）
 - **Demo (`demo/`)**：单文件浏览器测试控制台
 - **Contracts (`contracts/proto/`)**：与 framedag 媒体核心的 proto 契约快照
 - **SDK (`sdk/`)**：edge 所需的 auth / net / common / cluster client 公共能力
-- **Tests (`tests/`)**：Management API、Portal、认证与 WHIP/WHEP 集成测试
+- **Tests (`tests/`)**：Edge API、Portal、认证与 WHIP/WHEP 集成测试
 
 ## 与 framedag 媒体核心的关系
 
@@ -17,7 +17,7 @@
         │ HTTP / WS / WHIP / WHEP
         ▼
 ┌────────────── framedag-edge ──────────────┐
-│ Portal │ Management API │ Console         │
+│ Portal │ Edge API │ Console               │
 └─────────┴───────┬────────┴───────────────┘
                   │ gRPC / Cluster Manager
                   ▼
@@ -29,8 +29,8 @@
 
 - `framedag-edge` 不包含任何媒体编解码/媒体转发实现；
 - Portal 以 `purpose="portal"` 注册到 Cluster Manager，并通过 MediaHub gRPC 完成信令与媒体订阅编排；
-- Management API 管理会话、端点、Token、API Key 与 Portal 配置；
-- Management API 与 Portal 通过 `FRAMEDAG_INTERNAL_TOKEN` 以及 `/internal/tokens/consume`、`/.well-known/jwks.json` 契约协作。
+- Edge API 管理会话、端点、Token、API Key 与 Portal 配置；
+- Edge API 与 Portal 通过 `FRAMEDAG_INTERNAL_TOKEN` 以及 `/internal/tokens/consume`、`/.well-known/jwks.json` 契约协作。
 
 ## 构建（C++20 / CMake）
 
@@ -55,18 +55,18 @@ cmake -S . -B build -G Ninja -DFRAMEDAG_EDGE_BUILD_TESTS=OFF
 
 构建产物：
 
-- `build/bin/framedag_management_api`
+- `build/bin/framedag_api`
 - `build/bin/framedag_portal`
 
-## 构建 Management Console
+## 构建 Edge Console
 
 ```bash
-cd management_console
+cd console
 npm ci
 npm run build
 ```
 
-Management API 可通过 `--demo-dir <path>` 托管控制台构建产物（`management_console/dist` 或 `demo/`）。
+Edge API 可通过 `--demo-dir <path>` 托管控制台构建产物（`console/dist` 或 `demo/`）。
 
 ## 运行
 
@@ -82,7 +82,7 @@ Management API 可通过 `--demo-dir <path>` 托管控制台构建产物（`mana
 
 - `FRAMEDAG_PID_DIR`（默认 `/tmp/framedag-cpp20`，与 framedag 核心共享 `internal.token`）
 - `FRAMEDAG_IP`、`FRAMEDAG_CLUSTER_PORT`、`FRAMEDAG_MEDIA_HUB_PORT`
-- `FRAMEDAG_MGMT_PORT`、`FRAMEDAG_PORTAL_PORT`、`FRAMEDAG_DB_PATH`
+- `FRAMEDAG_EDGE_API_PORT`、`FRAMEDAG_PORTAL_PORT`、`FRAMEDAG_DB_PATH`
 - `FRAMEDAG_BOOTSTRAP_API_KEY`、`FRAMEDAG_TLS_CERT`、`FRAMEDAG_TLS_KEY`、`FRAMEDAG_DEMO_DIR`
 
 ## 测试
@@ -93,7 +93,7 @@ ctest --test-dir build --output-on-failure --timeout 60
 
 测试覆盖：
 
-- `test_management_api`：REST API、会话、媒体流 OAM 代理
+- `test_api`：REST API、会话、媒体流 OAM 代理
 - `test_auth_and_oidc`：Ed25519 JWT、Refresh Cookie 轮换、API Key、OIDC
 - `test_p1_reliability`：Cluster Worker 重连、Portal/Management 可靠性
 - `test_portal_e2e`：完整 Portal WebSocket / SFU / MCU 工作流

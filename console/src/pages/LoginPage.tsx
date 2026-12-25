@@ -97,7 +97,7 @@ export function LoginPage() {
         <div className="flex flex-col items-center text-center space-y-2">
           <BrandMark className="size-11" />
           <div>
-            <h1 className="text-xl font-semibold tracking-tight">FrameDAG Management Console</h1>
+            <h1 className="text-xl font-semibold tracking-tight">FrameDAG Edge Console</h1>
             <p className="text-xs text-muted-foreground mt-1">
               {t('Pure C++20 · Ed25519 JWT · Prefixed API Key · OIDC / JWKS')}
             </p>

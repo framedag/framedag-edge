@@ -16,7 +16,7 @@
 #include "ClusterManagerService.h"
 #include "MediaHubService.h"
 #include <Crypto.h>
-#include "ManagementApiServer.h"
+#include "EdgeApiServer.h"
 #include "PortalServer.h"
 #include "VideoAgentService.h"
 #include "WebRtcAgentService.h"
@@ -146,8 +146,8 @@ TEST(PortalE2ETest, FullSevenServiceSfuAndMcuWorkflow)
     regWorker("vid-1", "video", videoPort);
     regWorker("conf-1", "media_hub", confPort);
 
-    // 6. ManagementApiServer
-    framedag_mgmt::ManagementApiConfig apiCfg;
+    // 6. EdgeApiServer
+    framedag_edge::EdgeApiConfig apiCfg;
     apiCfg.httpIp = "127.0.0.1";
     apiCfg.httpPort = 0;
     apiCfg.dbPath = ":memory:";
@@ -156,7 +156,7 @@ TEST(PortalE2ETest, FullSevenServiceSfuAndMcuWorkflow)
     apiCfg.bootstrapAdminPassword = "TestPassword!23";
     apiCfg.bootstrapApiKey = apiKey.fullKey;
     apiCfg.internalToken = "portal-e2e-internal-token";
-    framedag_mgmt::ManagementApiServer apiServer(apiCfg);
+    framedag_edge::EdgeApiServer apiServer(apiCfg);
     ASSERT_TRUE(apiServer.start());
     const uint16_t apiPort = apiServer.listeningPort();
 
@@ -165,7 +165,7 @@ TEST(PortalE2ETest, FullSevenServiceSfuAndMcuWorkflow)
     portalCfg.wsIp = "127.0.0.1";
     portalCfg.wsPort = 0;
     portalCfg.clusterManagerAddress = cmAddr;
-    portalCfg.managementApiAddress = "127.0.0.1:" + std::to_string(apiPort);
+    portalCfg.apiAddress = "127.0.0.1:" + std::to_string(apiPort);
     portalCfg.internalToken = "portal-e2e-internal-token";
     framedag_portal::PortalServer portalServer(portalCfg);
     ASSERT_TRUE(portalServer.start());

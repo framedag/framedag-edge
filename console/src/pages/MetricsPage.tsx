@@ -38,7 +38,7 @@ export function MetricsPage() {
   const [apiError, setApiError] = useState<string | null>(null)
 
   const [search, setSearch] = useState('')
-  const [sourceFilter, setSourceFilter] = useState<'all' | 'management_api' | 'portal'>('all')
+  const [sourceFilter, setSourceFilter] = useState<'all' | 'api' | 'portal'>('all')
   const [typeFilter, setTypeFilter] = useState<string>('all')
   const [autoInterval, setAutoInterval] = useState<'off' | '5' | '15'>('off')
   const [viewMode, setViewMode] = useState<'table' | 'raw'>('table')
@@ -89,7 +89,7 @@ export function MetricsPage() {
 
   const allMetrics = useMemo<PrometheusMetric[]>(() => {
     const out: PrometheusMetric[] = []
-    if (rawApi) out.push(...parsePrometheusText(rawApi, 'management_api'))
+    if (rawApi) out.push(...parsePrometheusText(rawApi, 'api'))
     if (rawPortal) out.push(...parsePrometheusText(rawPortal, 'portal'))
     return out
   }, [rawApi, rawPortal])
@@ -108,8 +108,8 @@ export function MetricsPage() {
 
   const combinedRaw = useMemo(() => {
     const chunks: string[] = []
-    if (sourceFilter === 'all' || sourceFilter === 'management_api') {
-      if (rawApi) chunks.push(`# === Source: management_api (${config.apiBaseUrl}/metrics) ===\n${rawApi.trim()}`)
+    if (sourceFilter === 'all' || sourceFilter === 'api') {
+      if (rawApi) chunks.push(`# === Source: api (${config.apiBaseUrl}/metrics) ===\n${rawApi.trim()}`)
     }
     if (sourceFilter === 'all' || sourceFilter === 'portal') {
       if (rawPortal) chunks.push(`# === Source: portal (${config.portalBaseUrl}/metrics) ===\n${rawPortal.trim()}`)
@@ -124,7 +124,7 @@ export function MetricsPage() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">{t('Metrics')}</h1>
           <p className="text-sm text-muted-foreground mt-1">
-            {t('Scrape and parse Prometheus metrics exposed by the Management API and Portal in real time.')}
+            {t('Scrape and parse Prometheus metrics exposed by the Edge API and Portal in real time.')}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -150,7 +150,7 @@ export function MetricsPage() {
         <Card>
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
-              <CardTitle className="text-sm font-medium">Management API /metrics</CardTitle>
+              <CardTitle className="text-sm font-medium">Edge API /metrics</CardTitle>
               <Badge variant={apiError ? 'destructive' : 'success'}>
                 {apiError ? t('Unavailable') : t('Healthy')}
               </Badge>
@@ -160,7 +160,7 @@ export function MetricsPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="text-xs text-muted-foreground tabular-nums">
-            {apiError ? apiError : t('Parsed {count} time series', { count: parsePrometheusText(rawApi, 'management_api').length })}
+            {apiError ? apiError : t('Parsed {count} time series', { count: parsePrometheusText(rawApi, 'api').length })}
           </CardContent>
         </Card>
 
@@ -200,7 +200,7 @@ export function MetricsPage() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">{t('All Sources')}</SelectItem>
-              <SelectItem value="management_api">Management API</SelectItem>
+              <SelectItem value="api">Edge API</SelectItem>
               <SelectItem value="portal">Portal</SelectItem>
             </SelectContent>
           </Select>

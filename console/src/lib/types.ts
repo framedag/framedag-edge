@@ -184,7 +184,7 @@ export interface PrometheusMetric {
   value: number
   labels: Record<string, string>
   rawName: string
-  source: 'management_api' | 'portal'
+  source: 'api' | 'portal'
 }
 
 export const ALL_SCOPES = [

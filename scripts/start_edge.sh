@@ -11,9 +11,9 @@ IP="${FRAMEDAG_IP:-127.0.0.1}"
 
 CM_PORT="${FRAMEDAG_CLUSTER_PORT:-10080}"
 MEDIA_HUB_PORT="${FRAMEDAG_MEDIA_HUB_PORT:-50054}"
-MGMT_PORT="${FRAMEDAG_MGMT_PORT:-3000}"
+API_PORT="${FRAMEDAG_EDGE_API_PORT:-3000}"
 PORTAL_PORT="${FRAMEDAG_PORTAL_PORT:-8080}"
-DB_PATH="${FRAMEDAG_DB_PATH:-${PID_DIR}/framedag_management.db}"
+DB_PATH="${FRAMEDAG_DB_PATH:-${PID_DIR}/framedag_edge.db}"
 TLS_CERT="${FRAMEDAG_TLS_CERT:-}"
 TLS_KEY="${FRAMEDAG_TLS_KEY:-}"
 DEMO_DIR="${FRAMEDAG_DEMO_DIR:-}"
@@ -22,14 +22,14 @@ if [[ -z "${DEMO_DIR}" && -d "${ROOT_DIR}/demo" ]]; then
 fi
 
 if [[ -n "${FRAMEDAG_EDGE_BIN_DIR:-}" ]]; then
-  BIN_MGMT="${FRAMEDAG_EDGE_BIN_DIR}/framedag_management_api"
+  BIN_API="${FRAMEDAG_EDGE_BIN_DIR}/framedag_edge_api"
   BIN_PORTAL="${FRAMEDAG_EDGE_BIN_DIR}/framedag_portal"
 else
-  BIN_MGMT="${BUILD_DIR}/bin/framedag_management_api"
+  BIN_API="${BUILD_DIR}/bin/framedag_edge_api"
   BIN_PORTAL="${BUILD_DIR}/bin/framedag_portal"
 fi
 
-SERVICES=(management_api portal)
+SERVICES=(api portal)
 
 start_one() {
   local name="$1"; shift
@@ -58,31 +58,31 @@ cmd_start() {
   fi
   export FRAMEDAG_INTERNAL_TOKEN="${internal_token}"
 
-  local mgmt_args=(
-    --ip "${IP}" --port "${MGMT_PORT}" --db "${DB_PATH}"
+  local api_args=(
+    --ip "${IP}" --port "${API_PORT}" --db "${DB_PATH}"
     --cluster "${IP}:${CM_PORT}" --media-hub "${IP}:${MEDIA_HUB_PORT}"
     --portal "${IP}:${PORTAL_PORT}" --internal-token "${internal_token}"
   )
   local portal_args=(
     --ip "${IP}" --port "${PORTAL_PORT}"
     --cluster "${IP}:${CM_PORT}" --media-hub "${IP}:${MEDIA_HUB_PORT}"
-    --management-api "${IP}:${MGMT_PORT}" --internal-token "${internal_token}"
+    --api "${IP}:${API_PORT}" --internal-token "${internal_token}"
   )
   if [[ -n "${FRAMEDAG_BOOTSTRAP_API_KEY:-}" ]]; then
-    mgmt_args+=(--bootstrap-api-key "${FRAMEDAG_BOOTSTRAP_API_KEY}")
+    api_args+=(--bootstrap-api-key "${FRAMEDAG_BOOTSTRAP_API_KEY}")
   fi
   if [[ -n "${TLS_CERT}" && -n "${TLS_KEY}" ]]; then
-    mgmt_args+=(--tls-cert "${TLS_CERT}" --tls-key "${TLS_KEY}")
-    portal_args+=(--tls-cert "${TLS_CERT}" --tls-key "${TLS_KEY}" --management-api-tls)
+    api_args+=(--tls-cert "${TLS_CERT}" --tls-key "${TLS_KEY}")
+    portal_args+=(--tls-cert "${TLS_CERT}" --tls-key "${TLS_KEY}" --api-tls)
   fi
   if [[ -n "${DEMO_DIR}" ]]; then
-    mgmt_args+=(--demo-dir "${DEMO_DIR}")
+    api_args+=(--demo-dir "${DEMO_DIR}")
   fi
 
-  start_one management_api "${BIN_MGMT}" "${mgmt_args[@]}"
+  start_one api "${BIN_API}" "${api_args[@]}"
   start_one portal "${BIN_PORTAL}" "${portal_args[@]}"
   echo "FrameDAG Edge services started. Logs: ${LOG_DIR}"
-  echo "  Management API: http://${IP}:${MGMT_PORT}"
+  echo "  Edge API: http://${IP}:${API_PORT}"
   echo "  Portal WS:      ws://${IP}:${PORTAL_PORT}"
 }
 

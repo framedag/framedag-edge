@@ -18,14 +18,14 @@ struct PortalConfig {
     std::string workerId = "portal-1";
     std::string clusterManagerAddress;
     std::string mediaHubAddress;
-    std::string managementApiAddress;
+    std::string apiAddress;
     std::string jwksUri;
     std::string staticJwksJson;
-    std::string jwtIssuer = "framedag-management-api";
+    std::string jwtIssuer = "framedag-edge-api";
     std::string internalToken;
     bool enforceOneTimeToken = true;
-    bool managementApiTls = false;
-    bool managementApiTlsVerify = false;
+    bool apiTls = false;
+    bool apiTlsVerify = false;
     std::string reconnectionTicketKey = "framedag-cpp20-reconnect-key";
     int reconnectionTicketLifetimeSec = 60;
     std::string tlsCertFile;

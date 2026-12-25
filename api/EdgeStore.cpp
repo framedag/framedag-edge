@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-#include "ManagementStore.h"
+#include "EdgeStore.h"
 
 #include <chrono>
 
@@ -10,7 +10,7 @@
 
 #include <Crypto.h>
 
-namespace framedag_mgmt {
+namespace framedag_edge {
 
 namespace {
 
@@ -53,19 +53,19 @@ std::string colText(sqlite3_stmt* stmt, int col)
 
 } // namespace
 
-ManagementStore::~ManagementStore()
+EdgeStore::~EdgeStore()
 {
     close();
 }
 
-std::string ManagementStore::generateId(std::string_view prefix)
+std::string EdgeStore::generateId(std::string_view prefix)
 {
     std::string out(prefix);
     out += framedag_auth::randomHex(6);
     return out;
 }
 
-std::vector<std::string> ManagementStore::parseScopes(std::string_view scopesJson)
+std::vector<std::string> EdgeStore::parseScopes(std::string_view scopesJson)
 {
     std::vector<std::string> out;
     auto parsed = json::parse(scopesJson.begin(), scopesJson.end(), nullptr, false);
@@ -79,7 +79,7 @@ std::vector<std::string> ManagementStore::parseScopes(std::string_view scopesJso
     return out;
 }
 
-bool ManagementStore::execSql(const char* sql) const
+bool EdgeStore::execSql(const char* sql) const
 {
     if (!m_db) {
         return false;
@@ -92,7 +92,7 @@ bool ManagementStore::execSql(const char* sql) const
     return rc == SQLITE_OK;
 }
 
-bool ManagementStore::open(const std::string& dbPath)
+bool EdgeStore::open(const std::string& dbPath)
 {
     std::scoped_lock lock(m_mutex);
     if (m_db) {
@@ -174,7 +174,7 @@ bool ManagementStore::open(const std::string& dbPath)
     return execSql(schema);
 }
 
-void ManagementStore::close()
+void EdgeStore::close()
 {
     std::scoped_lock lock(m_mutex);
     if (m_db) {
@@ -185,7 +185,7 @@ void ManagementStore::close()
 
 // ---------- Admin Users ----------
 
-bool ManagementStore::hasAnyAdminUser() const
+bool EdgeStore::hasAnyAdminUser() const
 {
     std::scoped_lock lock(m_mutex);
     if (!m_db) {
@@ -202,7 +202,7 @@ bool ManagementStore::hasAnyAdminUser() const
     return sqlite3_column_int64(guard.stmt, 0) > 0;
 }
 
-std::optional<AdminUserRecord> ManagementStore::ensureAdminUser(const std::string& username,
+std::optional<AdminUserRecord> EdgeStore::ensureAdminUser(const std::string& username,
                                                                 const std::string& rawPassword,
                                                                 const std::string& role)
 {
@@ -238,7 +238,7 @@ std::optional<AdminUserRecord> ManagementStore::ensureAdminUser(const std::strin
     return AdminUserRecord{id, username, hash, role, false, ts, ts};
 }
 
-std::optional<AdminUserRecord> ManagementStore::getAdminByUsername(const std::string& username) const
+std::optional<AdminUserRecord> EdgeStore::getAdminByUsername(const std::string& username) const
 {
     std::scoped_lock lock(m_mutex);
     if (!m_db) {
@@ -268,7 +268,7 @@ std::optional<AdminUserRecord> ManagementStore::getAdminByUsername(const std::st
     };
 }
 
-std::optional<AdminUserRecord> ManagementStore::getAdminById(const std::string& id) const
+std::optional<AdminUserRecord> EdgeStore::getAdminById(const std::string& id) const
 {
     std::scoped_lock lock(m_mutex);
     if (!m_db) {
@@ -300,7 +300,7 @@ std::optional<AdminUserRecord> ManagementStore::getAdminById(const std::string& 
 
 // ---------- Refresh Sessions ----------
 
-std::optional<RefreshSessionRecord> ManagementStore::createRefreshSession(
+std::optional<RefreshSessionRecord> EdgeStore::createRefreshSession(
     const std::string& userId,
     const std::string& subject,
     const std::vector<std::string>& scopes,
@@ -337,7 +337,7 @@ std::optional<RefreshSessionRecord> ManagementStore::createRefreshSession(
     return RefreshSessionRecord{id, userId, subject, scopes, tokenHash, expiresAtSec, 0, ts};
 }
 
-std::optional<RefreshSessionRecord> ManagementStore::rotateRefreshSession(
+std::optional<RefreshSessionRecord> EdgeStore::rotateRefreshSession(
     const std::string& oldTokenHash,
     const std::string& newTokenHash,
     int64_t newExpiresAtSec,
@@ -419,7 +419,7 @@ std::optional<RefreshSessionRecord> ManagementStore::rotateRefreshSession(
     return RefreshSessionRecord{newId, old.userId, old.subject, old.scopes, newTokenHash, newExpiresAtSec, 0, ts};
 }
 
-bool ManagementStore::revokeRefreshSessionByHash(const std::string& tokenHash, int64_t nowS)
+bool EdgeStore::revokeRefreshSessionByHash(const std::string& tokenHash, int64_t nowS)
 {
     std::scoped_lock lock(m_mutex);
     if (!m_db || tokenHash.empty()) {
@@ -440,7 +440,7 @@ bool ManagementStore::revokeRefreshSessionByHash(const std::string& tokenHash, i
 
 // ---------- API Keys ----------
 
-std::optional<ApiKeyRecord> ManagementStore::insertApiKey(const ApiKeyRecord& rec)
+std::optional<ApiKeyRecord> EdgeStore::insertApiKey(const ApiKeyRecord& rec)
 {
     std::scoped_lock lock(m_mutex);
     if (!m_db || rec.id.empty() || rec.name.empty() || rec.secretHash.empty()) {
@@ -477,7 +477,7 @@ std::optional<ApiKeyRecord> ManagementStore::insertApiKey(const ApiKeyRecord& re
     return out;
 }
 
-std::optional<ApiKeyRecord> ManagementStore::getApiKeyById(const std::string& id) const
+std::optional<ApiKeyRecord> EdgeStore::getApiKeyById(const std::string& id) const
 {
     std::scoped_lock lock(m_mutex);
     if (!m_db) {
@@ -510,7 +510,7 @@ std::optional<ApiKeyRecord> ManagementStore::getApiKeyById(const std::string& id
     };
 }
 
-std::vector<ApiKeyRecord> ManagementStore::listApiKeys() const
+std::vector<ApiKeyRecord> EdgeStore::listApiKeys() const
 {
     std::scoped_lock lock(m_mutex);
     std::vector<ApiKeyRecord> out;
@@ -543,7 +543,7 @@ std::vector<ApiKeyRecord> ManagementStore::listApiKeys() const
     return out;
 }
 
-void ManagementStore::touchApiKeyLastUsed(const std::string& id)
+void EdgeStore::touchApiKeyLastUsed(const std::string& id)
 {
     std::scoped_lock lock(m_mutex);
     if (!m_db) {
@@ -560,7 +560,7 @@ void ManagementStore::touchApiKeyLastUsed(const std::string& id)
     sqlite3_step(guard.stmt);
 }
 
-bool ManagementStore::revokeApiKey(const std::string& id, int64_t nowS)
+bool EdgeStore::revokeApiKey(const std::string& id, int64_t nowS)
 {
     std::scoped_lock lock(m_mutex);
     if (!m_db) {
@@ -577,7 +577,7 @@ bool ManagementStore::revokeApiKey(const std::string& id, int64_t nowS)
     return sqlite3_step(guard.stmt) == SQLITE_DONE && sqlite3_changes(m_db) > 0;
 }
 
-bool ManagementStore::deleteApiKey(const std::string& id)
+bool EdgeStore::deleteApiKey(const std::string& id)
 {
     std::scoped_lock lock(m_mutex);
     if (!m_db) {
@@ -594,7 +594,7 @@ bool ManagementStore::deleteApiKey(const std::string& id)
 
 // ---------- Audit Logs ----------
 
-void ManagementStore::appendAuditLog(const std::string& actorId,
+void EdgeStore::appendAuditLog(const std::string& actorId,
                                      const std::string& actorKind,
                                      const std::string& action,
                                      const std::string& resource,
@@ -624,7 +624,7 @@ void ManagementStore::appendAuditLog(const std::string& actorId,
     sqlite3_step(guard.stmt);
 }
 
-std::vector<AuditLogRecord> ManagementStore::listAuditLogs(int limit) const
+std::vector<AuditLogRecord> EdgeStore::listAuditLogs(int limit) const
 {
     std::scoped_lock lock(m_mutex);
     std::vector<AuditLogRecord> out;
@@ -658,7 +658,7 @@ std::vector<AuditLogRecord> ManagementStore::listAuditLogs(int limit) const
 
 // ---------- MediaSessions ----------
 
-json ManagementStore::defaultMediaSessionConfig(const std::string& id,
+json EdgeStore::defaultMediaSessionConfig(const std::string& id,
                                         const std::string& name,
                                         const json& options)
 {
@@ -720,7 +720,7 @@ json ManagementStore::defaultMediaSessionConfig(const std::string& id,
     return session;
 }
 
-std::optional<json> ManagementStore::createMediaSession(const std::string& ownerId,
+std::optional<json> EdgeStore::createMediaSession(const std::string& ownerId,
                                                 const std::string& name,
                                                 const json& options)
 {
@@ -751,7 +751,7 @@ std::optional<json> ManagementStore::createMediaSession(const std::string& owner
     return std::optional<json>(std::in_place, session);
 }
 
-std::optional<json> ManagementStore::getMediaSessionById(const std::string& sessionId) const
+std::optional<json> EdgeStore::getMediaSessionById(const std::string& sessionId) const
 {
     std::scoped_lock lock(m_mutex);
     if (!m_db) {
@@ -774,7 +774,7 @@ std::optional<json> ManagementStore::getMediaSessionById(const std::string& sess
     return parsed;
 }
 
-std::vector<json> ManagementStore::listMediaSessions(int page, int perPage) const
+std::vector<json> EdgeStore::listMediaSessions(int page, int perPage) const
 {
     std::scoped_lock lock(m_mutex);
     std::vector<json> out;
@@ -804,7 +804,7 @@ std::vector<json> ManagementStore::listMediaSessions(int page, int perPage) cons
     return out;
 }
 
-std::optional<json> ManagementStore::updateMediaSession(const std::string& sessionId, const json& updates)
+std::optional<json> EdgeStore::updateMediaSession(const std::string& sessionId, const json& updates)
 {
     std::scoped_lock lock(m_mutex);
     if (!m_db || !updates.is_object()) {
@@ -851,7 +851,7 @@ std::optional<json> ManagementStore::updateMediaSession(const std::string& sessi
     return current;
 }
 
-bool ManagementStore::deleteMediaSession(const std::string& sessionId)
+bool EdgeStore::deleteMediaSession(const std::string& sessionId)
 {
     std::scoped_lock lock(m_mutex);
     if (!m_db) {
@@ -868,7 +868,7 @@ bool ManagementStore::deleteMediaSession(const std::string& sessionId)
 
 // ---------- One-time MediaSession JWT JTIs ----------
 
-bool ManagementStore::registerTokenJti(const ConsumedTokenRecord& rec)
+bool EdgeStore::registerTokenJti(const ConsumedTokenRecord& rec)
 {
     std::scoped_lock lock(m_mutex);
     if (!m_db || rec.jti.empty() || rec.sessionId.empty()) {
@@ -893,7 +893,7 @@ bool ManagementStore::registerTokenJti(const ConsumedTokenRecord& rec)
     return sqlite3_step(guard.stmt) == SQLITE_DONE;
 }
 
-std::optional<ConsumedTokenRecord> ManagementStore::consumeTokenJti(const std::string& jti,
+std::optional<ConsumedTokenRecord> EdgeStore::consumeTokenJti(const std::string& jti,
                                                                     int64_t nowS)
 {
     std::scoped_lock lock(m_mutex);
@@ -946,4 +946,4 @@ std::optional<ConsumedTokenRecord> ManagementStore::consumeTokenJti(const std::s
     return rec;
 }
 
-} // namespace framedag_mgmt
+} // namespace framedag_edge

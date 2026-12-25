@@ -24,7 +24,7 @@ function makeDemoJwt(sessionId: string, user: string, role: string): string {
   return [
     b64u({ alg: 'EdDSA', typ: 'JWT', kid: 'framedag-demo-0001' }),
     b64u({
-      iss: 'framedag-management-api',
+      iss: 'framedag-edge-api',
       sub: user,
       jti: `tok_${Math.random().toString(16).slice(2, 10)}`,
       iat: now,
@@ -140,7 +140,7 @@ export class MockFrameDAGManagementClient implements IFrameDAGManagementClient {
 
   async getAuthConfig(): Promise<AuthConfigResponse> {
     return {
-      issuer: 'framedag-management-api',
+      issuer: 'framedag-edge-api',
       localEnabled: true,
       apiKeyPrefix: 'framedag_sk_',
       jwksUri: '/.well-known/jwks.json',
@@ -168,15 +168,15 @@ export class MockFrameDAGManagementClient implements IFrameDAGManagementClient {
 
   async getMetrics(): Promise<string> {
     return [
-      '# HELP framedag_mgmt_http_requests_total Total HTTP requests handled by framedag_management_api',
-      '# TYPE framedag_mgmt_http_requests_total counter',
-      'framedag_mgmt_http_requests_total 128',
-      '# HELP framedag_mgmt_sessions_created_total Total sessions created',
-      '# TYPE framedag_mgmt_sessions_created_total counter',
-      `framedag_mgmt_sessions_created_total ${this.sessions.length}`,
-      '# HELP framedag_mgmt_tokens_issued_total Total session access tokens issued',
-      '# TYPE framedag_mgmt_tokens_issued_total counter',
-      `framedag_mgmt_tokens_issued_total ${this.issuedCount}`,
+      '# HELP framedag_edge_http_requests_total Total HTTP requests handled by framedag_edge_api',
+      '# TYPE framedag_edge_http_requests_total counter',
+      'framedag_edge_http_requests_total 128',
+      '# HELP framedag_edge_sessions_created_total Total sessions created',
+      '# TYPE framedag_edge_sessions_created_total counter',
+      `framedag_edge_sessions_created_total ${this.sessions.length}`,
+      '# HELP framedag_edge_tokens_issued_total Total session access tokens issued',
+      '# TYPE framedag_edge_tokens_issued_total counter',
+      `framedag_edge_tokens_issued_total ${this.issuedCount}`,
     ].join('\n')
   }
 

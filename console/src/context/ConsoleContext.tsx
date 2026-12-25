@@ -162,7 +162,7 @@ export function ConsoleProvider({ children }: { children: React.ReactNode }) {
     setLatencyMs(health.latencyMs)
     if (!health.ok) {
       setStatus('disconnected')
-      setLastError(health.error ?? t('Unable to connect to Management API'))
+      setLastError(health.error ?? t('Unable to connect to Edge API'))
       return
     }
     setStatus('connected')
@@ -191,7 +191,7 @@ export function ConsoleProvider({ children }: { children: React.ReactNode }) {
       setLatencyMs(health.latencyMs)
       if (!health.ok) {
         setStatus('disconnected')
-        setLastError(health.error ?? t('Unable to connect to Management API'))
+        setLastError(health.error ?? t('Unable to connect to Edge API'))
         setInitializing(false)
         return
       }

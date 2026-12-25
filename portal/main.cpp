@@ -35,8 +35,8 @@ void printUsage(const char* prog)
               << "  --port <port>             WebSocket listen port (default: 8080)\n"
               << "  --cluster <addr>          ClusterManager gRPC address (ip:port)\n"
               << "  --media-hub <addr>       Direct MediaHub gRPC address (ip:port)\n"
-              << "  --management-api <addr>   Management API HTTP(S) address (ip:port)\n"
-              << "  --management-api-tls      Use HTTPS when calling Management API\n"
+              << "  --api <addr>   Edge API HTTP(S) address (ip:port)\n"
+              << "  --api-tls      Use HTTPS when calling Edge API\n"
               << "  --jwks-uri <url>          JWKS URL for local MediaSession JWT verification\n"
               << "  --internal-token <tok>    Bearer token for /internal/tokens/consume (or env FRAMEDAG_INTERNAL_TOKEN)\n"
               << "  --tls-cert <path>         PEM TLS certificate chain for WSS\n"
@@ -69,10 +69,10 @@ int main(int argc, char** argv)
             cfg.clusterManagerAddress = argv[++i];
         } else if (arg == "--media-hub" && i + 1 < argc) {
             cfg.mediaHubAddress = argv[++i];
-        } else if (arg == "--management-api" && i + 1 < argc) {
-            cfg.managementApiAddress = argv[++i];
-        } else if (arg == "--management-api-tls") {
-            cfg.managementApiTls = true;
+        } else if (arg == "--api" && i + 1 < argc) {
+            cfg.apiAddress = argv[++i];
+        } else if (arg == "--api-tls") {
+            cfg.apiTls = true;
         } else if (arg == "--jwks-uri" && i + 1 < argc) {
             cfg.jwksUri = argv[++i];
         } else if (arg == "--internal-token" && i + 1 < argc) {

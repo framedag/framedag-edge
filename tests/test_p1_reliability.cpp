@@ -16,7 +16,7 @@
 #include "ClusterWorkerClient.h"
 #include "MediaHubService.h"
 #include <Crypto.h>
-#include "ManagementApiServer.h"
+#include "EdgeApiServer.h"
 #include "PortalServer.h"
 #include "support/TestNet.h"
 
@@ -159,7 +159,7 @@ TEST(P1ReliabilityTest, PortalReloginAndPrometheusMetrics)
     }
 
     const auto apiKey = framedag_auth::generateApiKey("testp1");
-    framedag_mgmt::ManagementApiConfig apiCfg;
+    framedag_edge::EdgeApiConfig apiCfg;
     apiCfg.httpIp = "127.0.0.1";
     apiCfg.httpPort = 0;
     apiCfg.dbPath = ":memory:";
@@ -167,7 +167,7 @@ TEST(P1ReliabilityTest, PortalReloginAndPrometheusMetrics)
     apiCfg.bootstrapAdminPassword = "TestPassword!23";
     apiCfg.bootstrapApiKey = apiKey.fullKey;
     apiCfg.internalToken = "p1-internal-token";
-    framedag_mgmt::ManagementApiServer apiServer(apiCfg);
+    framedag_edge::EdgeApiServer apiServer(apiCfg);
     ASSERT_TRUE(apiServer.start());
     const uint16_t apiPort = apiServer.listeningPort();
 
@@ -176,7 +176,7 @@ TEST(P1ReliabilityTest, PortalReloginAndPrometheusMetrics)
     portalCfg.wsPort = 0;
     portalCfg.workerId = "portal-p1-1";
     portalCfg.clusterManagerAddress = cmAddr;
-    portalCfg.managementApiAddress = "127.0.0.1:" + std::to_string(apiPort);
+    portalCfg.apiAddress = "127.0.0.1:" + std::to_string(apiPort);
     portalCfg.internalToken = "p1-internal-token";
     framedag_portal::PortalServer portalServer(portalCfg);
     ASSERT_TRUE(portalServer.start());
@@ -214,8 +214,8 @@ TEST(P1ReliabilityTest, PortalReloginAndPrometheusMetrics)
         // Check Prometheus metrics on both servers while both clients are connected.
         auto mgmtMetrics = doHttp(apiPort, "GET", "/metrics");
         EXPECT_EQ(mgmtMetrics.status, 200);
-        EXPECT_NE(mgmtMetrics.body.find("framedag_mgmt_sessions_created_total"), std::string::npos);
-        EXPECT_NE(mgmtMetrics.body.find("framedag_mgmt_tokens_issued_total"), std::string::npos);
+        EXPECT_NE(mgmtMetrics.body.find("framedag_edge_sessions_created_total"), std::string::npos);
+        EXPECT_NE(mgmtMetrics.body.find("framedag_edge_tokens_issued_total"), std::string::npos);
 
         auto portalMetrics = doHttp(portalPort, "GET", "/metrics");
         EXPECT_EQ(portalMetrics.status, 200);

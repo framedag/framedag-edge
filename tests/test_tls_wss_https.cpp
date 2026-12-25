@@ -17,7 +17,7 @@
 #include "MediaHubService.h"
 #include <Crypto.h>
 #include <Jwt.h>
-#include "ManagementApiServer.h"
+#include "EdgeApiServer.h"
 #include "PortalServer.h"
 #include "support/TestNet.h"
 
@@ -92,9 +92,9 @@ TEST(TlsWssHttpsTest, HttpsCorsDemoAndWssLoginChatLogout)
             ASSERT_TRUE(cmStub->Join(&ctx, req, &rep).ok());
         }
 
-        // 3. ManagementApiServer (HTTPS + CORS + demo/index.html)
+        // 3. EdgeApiServer (HTTPS + CORS + demo/index.html)
         const auto apiKey = framedag_auth::generateApiKey("testtls");
-        framedag_mgmt::ManagementApiConfig apiCfg;
+        framedag_edge::EdgeApiConfig apiCfg;
         apiCfg.httpIp = "127.0.0.1";
         apiCfg.httpPort = 0;
         apiCfg.dbPath = ":memory:";
@@ -105,7 +105,7 @@ TEST(TlsWssHttpsTest, HttpsCorsDemoAndWssLoginChatLogout)
         apiCfg.tlsCertFile = certPath;
         apiCfg.tlsKeyFile = keyPath;
         apiCfg.demoDir = FRAMEDAG_DEMO_DIR;
-        framedag_mgmt::ManagementApiServer apiServer(apiCfg);
+        framedag_edge::EdgeApiServer apiServer(apiCfg);
         ASSERT_TRUE(apiServer.start());
         ASSERT_TRUE(apiServer.isTlsEnabled());
         const uint16_t apiPort = apiServer.listeningPort();
@@ -116,9 +116,9 @@ TEST(TlsWssHttpsTest, HttpsCorsDemoAndWssLoginChatLogout)
         portalCfg.wsPort = 0;
         portalCfg.workerId = "portal-tls-1";
         portalCfg.clusterManagerAddress = cmAddr;
-        portalCfg.managementApiAddress = "127.0.0.1:" + std::to_string(apiPort);
-        portalCfg.managementApiTls = true;
-        portalCfg.managementApiTlsVerify = false;
+        portalCfg.apiAddress = "127.0.0.1:" + std::to_string(apiPort);
+        portalCfg.apiTls = true;
+        portalCfg.apiTlsVerify = false;
         portalCfg.internalToken = "tls-internal-token";
         portalCfg.tlsCertFile = certPath;
         portalCfg.tlsKeyFile = keyPath;

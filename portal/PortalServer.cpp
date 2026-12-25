@@ -1047,13 +1047,13 @@ bool PortalServer::start()
 
     framedag_auth::JwksClient::Options jwksOpts;
     jwksOpts.staticJwksJson = m_config.staticJwksJson;
-    jwksOpts.tlsVerify = m_config.managementApiTlsVerify;
+    jwksOpts.tlsVerify = m_config.apiTlsVerify;
     if (!m_config.jwksUri.empty()) {
         jwksOpts.jwksUri = m_config.jwksUri;
-    } else if (!m_config.managementApiAddress.empty()) {
-        std::string addr = m_config.managementApiAddress;
+    } else if (!m_config.apiAddress.empty()) {
+        std::string addr = m_config.apiAddress;
         if (!addr.starts_with("http://") && !addr.starts_with("https://")) {
-            addr = (m_config.managementApiTls ? "https://" : "http://") + addr;
+            addr = (m_config.apiTls ? "https://" : "http://") + addr;
         }
         while (!addr.empty() && addr.back() == '/') addr.pop_back();
         jwksOpts.jwksUri = addr + "/.well-known/jwks.json";
@@ -1275,9 +1275,9 @@ bool PortalServer::verifyToken(const std::string& token,
     }
 
     // 2. Optional one-time consumption check via authenticated internal endpoint
-    if (!m_config.managementApiAddress.empty() && m_config.enforceOneTimeToken) {
-        std::string addr = m_config.managementApiAddress;
-        bool useTls = m_config.managementApiTls;
+    if (!m_config.apiAddress.empty() && m_config.enforceOneTimeToken) {
+        std::string addr = m_config.apiAddress;
+        bool useTls = m_config.apiTls;
         if (addr.starts_with("https://")) {
             useTls = true;
             addr = addr.substr(8);
@@ -1287,7 +1287,7 @@ bool PortalServer::verifyToken(const std::string& token,
         std::string host;
         uint16_t port = 0;
         if (!splitHostPort(addr, host, port)) {
-            errorOut = "invalid management_api address";
+            errorOut = "invalid edge api address";
             return false;
         }
         const std::string url = std::string(useTls ? "https://" : "http://") + host +
@@ -1296,7 +1296,7 @@ bool PortalServer::verifyToken(const std::string& token,
             ix::HttpClient client;
             ix::SocketTLSOptions tls;
             tls.tls = true;
-            tls.caFile = m_config.managementApiTlsVerify ? "SYSTEM" : "NONE";
+            tls.caFile = m_config.apiTlsVerify ? "SYSTEM" : "NONE";
             client.setTLSOptions(tls);
 
             auto args = client.createRequest();

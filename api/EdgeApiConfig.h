@@ -2,15 +2,15 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-#ifndef FRAMEDAG_MANAGEMENT_API_CONFIG_H_
-#define FRAMEDAG_MANAGEMENT_API_CONFIG_H_
+#ifndef FRAMEDAG_EDGE_API_CONFIG_H_
+#define FRAMEDAG_EDGE_API_CONFIG_H_
 
 #include <cstdint>
 #include <string>
 #include <string_view>
 #include <vector>
 
-namespace framedag_mgmt {
+namespace framedag_edge {
 
 struct OidcConfig {
     bool enabled = false;
@@ -29,17 +29,17 @@ struct OidcConfig {
     bool tlsVerify = true;
 };
 
-struct ManagementApiConfig {
+struct EdgeApiConfig {
     std::string httpIp = "127.0.0.1";
     uint16_t httpPort = 3000;
-    std::string dbPath = "framedag_management.db";
+    std::string dbPath = "framedag_edge.db";
     std::string clusterManagerAddress;
     std::string mediaHubAddress;
     std::string portalHost = "127.0.0.1:8080";
     bool portalSecure = false;
 
     // Modern auth configuration (Ed25519 JWT + scrypt admin + prefixed API Keys + OIDC/JWKS)
-    std::string issuer = "framedag-management-api";
+    std::string issuer = "framedag-edge-api";
     std::string signingKeyFile;
     std::string internalToken;
     std::string bootstrapAdminUser = "admin";
@@ -55,9 +55,9 @@ struct ManagementApiConfig {
     std::string tlsKeyFile;
     std::string demoDir;
 
-    [[nodiscard]] static ManagementApiConfig loadFromToml(std::string_view path);
+    [[nodiscard]] static EdgeApiConfig loadFromToml(std::string_view path);
 };
 
-} // namespace framedag_mgmt
+} // namespace framedag_edge
 
-#endif // FRAMEDAG_MANAGEMENT_API_CONFIG_H_
+#endif // FRAMEDAG_EDGE_API_CONFIG_H_

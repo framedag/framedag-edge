@@ -21,8 +21,8 @@
 #include "MediaHubService.h"
 #include <Crypto.h>
 #include <Jwt.h>
-#include "ManagementApiServer.h"
-#include "ManagementStore.h"
+#include "EdgeApiServer.h"
+#include "EdgeStore.h"
 #include "support/TestNet.h"
 
 namespace {
@@ -141,14 +141,14 @@ RawHttpResponse readRawHttpResponse(asio::ip::tcp::socket& socket)
 TEST(HttpProtocolTest, ChunkedRequestAndKeepAlive)
 {
     const auto apiKey = framedag_auth::generateApiKey("chunk");
-    framedag_mgmt::ManagementApiConfig cfg;
+    framedag_edge::EdgeApiConfig cfg;
     cfg.httpIp = "127.0.0.1";
     cfg.httpPort = 0;
     cfg.dbPath = ":memory:";
     cfg.bootstrapAdminPassword = "TestPassword!23";
     cfg.bootstrapApiKey = apiKey.fullKey;
     cfg.internalToken = "chunk-internal-token";
-    framedag_mgmt::ManagementApiServer server(cfg);
+    framedag_edge::EdgeApiServer server(cfg);
     ASSERT_TRUE(server.start());
     const uint16_t port = server.listeningPort();
     ASSERT_GT(port, 0u);
@@ -191,12 +191,12 @@ TEST(HttpProtocolTest, ChunkedRequestAndKeepAlive)
     server.stop();
 }
 
-TEST(ManagementStoreAndAuthTest, ApiKeyScryptAndOneTimeJwtJti)
+TEST(EdgeStoreAndAuthTest, ApiKeyScryptAndOneTimeJwtJti)
 {
     auto gen = framedag_auth::generateApiKey();
     ASSERT_TRUE(framedag_auth::isApiKeyFormat(gen.fullKey));
 
-    framedag_mgmt::ManagementStore store;
+    framedag_edge::EdgeStore store;
     ASSERT_TRUE(store.open(":memory:"));
     ASSERT_TRUE(store.ensureAdminUser("admin", "TestPass123!").has_value());
 
@@ -204,7 +204,7 @@ TEST(ManagementStoreAndAuthTest, ApiKeyScryptAndOneTimeJwtJti)
     ASSERT_TRUE(session.has_value());
     const std::string sessionId = (*session)["_id"].get<std::string>();
 
-    framedag_mgmt::ConsumedTokenRecord rec;
+    framedag_edge::ConsumedTokenRecord rec;
     rec.jti = "tok_test_1";
     rec.sessionId = sessionId;
     rec.user = "alice";
@@ -219,7 +219,7 @@ TEST(ManagementStoreAndAuthTest, ApiKeyScryptAndOneTimeJwtJti)
     store.close();
 }
 
-TEST(ManagementApiTest, HttpRestAndOamProxyToMediaHub)
+TEST(EdgeApiTest, HttpRestAndOamProxyToMediaHub)
 {
     // 1. ClusterManager
     framedag_cluster::ClusterManagerConfig cmCfg;
@@ -242,9 +242,9 @@ TEST(ManagementApiTest, HttpRestAndOamProxyToMediaHub)
     auto confServer = cB.BuildAndStart();
     ASSERT_NE(confServer, nullptr);
 
-    // 3. ManagementApiServer on ephemeral port + in-memory SQLite
+    // 3. EdgeApiServer on ephemeral port + in-memory SQLite
     const auto bootstrapKey = framedag_auth::generateApiKey("testmgmt");
-    framedag_mgmt::ManagementApiConfig apiCfg;
+    framedag_edge::EdgeApiConfig apiCfg;
     apiCfg.httpIp = "127.0.0.1";
     apiCfg.httpPort = 0;
     apiCfg.dbPath = ":memory:";
@@ -252,7 +252,7 @@ TEST(ManagementApiTest, HttpRestAndOamProxyToMediaHub)
     apiCfg.bootstrapAdminPassword = "TestPassword!23";
     apiCfg.bootstrapApiKey = bootstrapKey.fullKey;
     apiCfg.internalToken = "test-internal-token";
-    framedag_mgmt::ManagementApiServer apiServer(apiCfg);
+    framedag_edge::EdgeApiServer apiServer(apiCfg);
     ASSERT_TRUE(apiServer.start());
     const uint16_t port = apiServer.listeningPort();
     ASSERT_GT(port, 0);
@@ -458,16 +458,16 @@ TEST(ManagementApiTest, HttpRestAndOamProxyToMediaHub)
     cmServer->Shutdown();
 }
 
-TEST(ManagementApiTest, AuthLifecycleApiKeysAuditAndMediaSessionErrors) {
+TEST(EdgeApiTest, AuthLifecycleApiKeysAuditAndMediaSessionErrors) {
     const auto bootstrapKey = framedag_auth::generateApiKey("authflow");
-    framedag_mgmt::ManagementApiConfig cfg;
+    framedag_edge::EdgeApiConfig cfg;
     cfg.httpIp = "127.0.0.1";
     cfg.httpPort = 0;
     cfg.dbPath = ":memory:";
     cfg.bootstrapAdminPassword = "TestPassword!23";
     cfg.bootstrapApiKey = bootstrapKey.fullKey;
     cfg.internalToken = "internal-test-token";
-    framedag_mgmt::ManagementApiServer server(cfg);
+    framedag_edge::EdgeApiServer server(cfg);
     ASSERT_TRUE(server.start());
     const uint16_t port = server.listeningPort();
     ASSERT_GT(port, 0u);

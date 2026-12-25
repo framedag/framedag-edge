@@ -2,11 +2,11 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-#include "ManagementApiConfig.h"
+#include "EdgeApiConfig.h"
 
 #include <toml++/toml.hpp>
 
-namespace framedag_mgmt {
+namespace framedag_edge {
 
 namespace {
 
@@ -25,12 +25,12 @@ std::vector<std::string> readStringArray(const toml::node_view<toml::node>& node
 
 } // namespace
 
-ManagementApiConfig ManagementApiConfig::loadFromToml(std::string_view path)
+EdgeApiConfig EdgeApiConfig::loadFromToml(std::string_view path)
 {
-    ManagementApiConfig cfg;
+    EdgeApiConfig cfg;
     auto tbl = toml::parse_file(path);
 
-    if (auto api = tbl["management_api"].as_table()) {
+    if (auto api = tbl["api"].as_table()) {
         if (auto ip = (*api)["ip_address"].value<std::string>(); ip && !ip->empty()) {
             cfg.httpIp = *ip;
         }
@@ -153,4 +153,4 @@ ManagementApiConfig ManagementApiConfig::loadFromToml(std::string_view path)
     return cfg;
 }
 
-} // namespace framedag_mgmt
+} // namespace framedag_edge

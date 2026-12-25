@@ -122,20 +122,20 @@ add_library(framedag_edge_cluster STATIC sdk/cluster/ClusterWorkerClient.cpp)
 target_include_directories(framedag_edge_cluster PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/sdk/cluster")
 target_link_libraries(framedag_edge_cluster PUBLIC framedag_edge_common framedag_edge_protos PkgConfig::GRPC Threads::Threads)
 
-add_library(framedag_management_api_lib STATIC
-  management_api/ManagementApiConfig.cpp
-  management_api/ManagementStore.cpp
-  management_api/ManagementApiServer.cpp
+add_library(framedag_edge_api_lib STATIC
+  api/EdgeApiConfig.cpp
+  api/EdgeStore.cpp
+  api/EdgeApiServer.cpp
 )
-target_include_directories(framedag_management_api_lib PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/management_api")
-target_link_libraries(framedag_management_api_lib PUBLIC
+target_include_directories(framedag_edge_api_lib PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/api")
+target_link_libraries(framedag_edge_api_lib PUBLIC
   framedag_edge_common framedag_edge_net framedag_edge_auth framedag_edge_protos
   SQLite::SQLite3 OpenSSL::SSL OpenSSL::Crypto nlohmann_json::nlohmann_json
   PkgConfig::GRPC Threads::Threads
 )
-add_executable(framedag_management_api management_api/main.cpp)
-target_link_libraries(framedag_management_api PRIVATE framedag_management_api_lib)
-set_target_properties(framedag_management_api PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+add_executable(framedag_edge_api api/main.cpp)
+target_link_libraries(framedag_edge_api PRIVATE framedag_edge_api_lib)
+set_target_properties(framedag_edge_api PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 
 add_library(framedag_portal_lib STATIC
   portal/PortalConfig.cpp

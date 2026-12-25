@@ -21,7 +21,7 @@
 
 #include <Crypto.h>
 #include <Jwt.h>
-#include "ManagementApiServer.h"
+#include "EdgeApiServer.h"
 #include "support/TestNet.h"
 
 namespace {
@@ -324,7 +324,7 @@ TEST(AuthApiAndOidcTest, AdminSessionApiKeyScopesAndOidcJwksFlow)
 
     oidcServer.setIdToken(adminIdToken);
 
-    framedag_mgmt::ManagementApiConfig cfg;
+    framedag_edge::EdgeApiConfig cfg;
     cfg.httpIp = "127.0.0.1";
     cfg.httpPort = 0;
     cfg.dbPath = ":memory:";
@@ -339,7 +339,7 @@ TEST(AuthApiAndOidcTest, AdminSessionApiKeyScopesAndOidcJwksFlow)
     cfg.oidc.defaultScopes = {"sessions:read"};
     cfg.oidc.allowedEmails = {"alice@example.com", "bob@example.com"};
 
-    framedag_mgmt::ManagementApiServer server(cfg);
+    framedag_edge::EdgeApiServer server(cfg);
     ASSERT_TRUE(server.start());
     const uint16_t port = server.listeningPort();
 

@@ -2,7 +2,7 @@ import type { PrometheusMetric } from './types'
 
 export function parsePrometheusText(
   text: string,
-  source: 'management_api' | 'portal',
+  source: 'api' | 'portal',
 ): PrometheusMetric[] {
   const helps = new Map<string, string>()
   const types = new Map<string, PrometheusMetric['type']>()

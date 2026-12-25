@@ -55,7 +55,7 @@ const CLUSTER_MODULES = [
   { name: 'framedag_recording_agent', port: '50055', role: 'Server-side MP4/MKV recording' },
   { name: 'framedag_streaming_agent', port: '50056', role: 'RTMP/HLS/RTSP ingest and egress' },
   { name: 'framedag_sip_gateway', port: '50058 / 5060', role: 'SIP signaling and RTP bridging' },
-  { name: 'framedag_management_api', port: '3000', role: 'Control plane REST, Ed25519 JWKS and OIDC' },
+  { name: 'framedag_edge_api', port: '3000', role: 'Control plane REST, Ed25519 JWKS and OIDC' },
   { name: 'framedag_portal', port: '8080', role: 'WS/WSS signaling and WHIP/WHEP gateway' },
 ]
 
@@ -108,7 +108,7 @@ export function OverviewPage({
       }
 
       if (metricsRes.status === 'fulfilled') {
-        const parsed = parsePrometheusText(metricsRes.value, 'management_api')
+        const parsed = parsePrometheusText(metricsRes.value, 'api')
         const reqTotal = parsed
           .filter((m) => m.name.includes('http_requests_total'))
           .reduce((sum, m) => sum + m.value, 0)
@@ -182,7 +182,7 @@ export function OverviewPage({
           <div className="flex items-start gap-3">
             <AlertTriangle className="size-4 text-destructive mt-0.5 shrink-0" />
             <div className="space-y-0.5 text-sm">
-              <div className="font-medium text-foreground">{t('Unable to connect to Management API')}</div>
+              <div className="font-medium text-foreground">{t('Unable to connect to Edge API')}</div>
               <div className="text-xs text-muted-foreground">
                 {lastError ?? loadError ?? t('Check the API URL, CORS configuration or sign-in state.')}
               </div>

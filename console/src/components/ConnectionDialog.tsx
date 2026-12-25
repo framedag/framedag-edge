@@ -82,7 +82,7 @@ export function ConnectionDialog() {
             {t('Endpoint Connection Settings')}
           </DialogTitle>
           <DialogDescription>
-            {t('Configure the C++20 framedag_management_api and Portal URLs. No secrets are stored in localStorage.')}
+            {t('Configure the C++20 framedag_edge_api and Portal URLs. No secrets are stored in localStorage.')}
           </DialogDescription>
         </DialogHeader>
 
@@ -107,7 +107,7 @@ export function ConnectionDialog() {
 
           <div className="grid gap-3.5">
             <div className="grid gap-1.5">
-              <Label htmlFor="conn-api-url">{t('Management API URL')}</Label>
+              <Label htmlFor="conn-api-url">{t('Edge API URL')}</Label>
               <Input
                 id="conn-api-url"
                 value={draft.apiBaseUrl}

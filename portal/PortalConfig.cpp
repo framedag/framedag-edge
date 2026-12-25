@@ -58,17 +58,17 @@ PortalConfig PortalConfig::loadFromToml(std::string_view path)
             cfg.mediaHubAddress = *addr;
         }
     }
-    if (auto mgmt = tbl["management_api"].as_table()) {
-        if (auto addr = (*mgmt)["address"].value<std::string>()) {
-            cfg.managementApiAddress = *addr;
+    if (auto api = tbl["api"].as_table()) {
+        if (auto addr = (*api)["address"].value<std::string>()) {
+            cfg.apiAddress = *addr;
         }
-        if (auto tls = (*mgmt)["tls"].value<bool>()) {
-            cfg.managementApiTls = *tls;
+        if (auto tls = (*api)["tls"].value<bool>()) {
+            cfg.apiTls = *tls;
         }
-        if (auto verify = (*mgmt)["tls_verify"].value<bool>()) {
-            cfg.managementApiTlsVerify = *verify;
+        if (auto verify = (*api)["tls_verify"].value<bool>()) {
+            cfg.apiTlsVerify = *verify;
         }
-        if (auto itok = (*mgmt)["internal_token"].value<std::string>()) {
+        if (auto itok = (*api)["internal_token"].value<std::string>()) {
             cfg.internalToken = *itok;
         }
     }

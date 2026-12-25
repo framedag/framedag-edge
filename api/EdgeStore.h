@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-#ifndef FRAMEDAG_MANAGEMENT_STORE_H_
-#define FRAMEDAG_MANAGEMENT_STORE_H_
+#ifndef FRAMEDAG_EDGE_STORE_H_
+#define FRAMEDAG_EDGE_STORE_H_
 
 #include <cstdint>
 #include <mutex>
@@ -16,7 +16,7 @@
 
 struct sqlite3;
 
-namespace framedag_mgmt {
+namespace framedag_edge {
 
 struct AdminUserRecord {
     std::string id;
@@ -73,15 +73,15 @@ struct ConsumedTokenRecord {
     int64_t consumedAtSec = 0;
 };
 
-class ManagementStore {
+class EdgeStore {
 public:
-    ManagementStore() = default;
-    ~ManagementStore();
+    EdgeStore() = default;
+    ~EdgeStore();
 
-    ManagementStore(const ManagementStore&) = delete;
-    ManagementStore& operator=(const ManagementStore&) = delete;
-    ManagementStore(ManagementStore&&) = delete;
-    ManagementStore& operator=(ManagementStore&&) = delete;
+    EdgeStore(const EdgeStore&) = delete;
+    EdgeStore& operator=(const EdgeStore&) = delete;
+    EdgeStore(EdgeStore&&) = delete;
+    EdgeStore& operator=(EdgeStore&&) = delete;
 
     bool open(const std::string& dbPath);
     void close();
@@ -149,6 +149,6 @@ private:
     sqlite3* m_db = nullptr;
 };
 
-} // namespace framedag_mgmt
+} // namespace framedag_edge
 
-#endif // FRAMEDAG_MANAGEMENT_STORE_H_
+#endif // FRAMEDAG_EDGE_STORE_H_
