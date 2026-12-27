@@ -1,12 +1,16 @@
 # FrameDAG Edge
 
-**FrameDAG Edge** 是 FrameDAG 媒体服务器体系的独立边缘接入与管理控制面仓库，包含：
+[![CI](https://github.com/framedag/framedag-edge/actions/workflows/ci.yml/badge.svg)](https://github.com/framedag/framedag-edge/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/License-Apache--2.0-emerald.svg)](LICENSE)
+[![C++20](https://img.shields.io/badge/C%2B%2B-20-blue.svg)](CMakeLists.txt)
+
+**FrameDAG Edge** 是 [FrameDAG Media](https://github.com/framedag/framedag) 媒体服务器体系的独立边缘接入与管理控制面仓库，包含：
 
 - **Portal (`portal/`)**：WebSocket / WHIP / WHEP 信令与接入网关（`framedag_portal`）
 - **Edge API (`api/`)**：HTTP REST、SQLite 状态存储、API Key / JWT / OIDC / Token 签发（`framedag_edge_api`）
 - **Edge Console (`console/`)**：React + Vite 管理控制台（`framedag-edge-console`）
 - **Demo (`demo/`)**：单文件浏览器测试控制台
-- **Contracts (`contracts/`)**：独立 `framedag-contracts` 仓库契约说明（通过 `FRAMEDAG_CONTRACTS_ROOT` 引用）
+- **Contracts (`contracts/`)**：独立 `framedag-contracts` 仓库契约说明（默认使用同级 `../framedag-contracts`，缺失时 CMake 会通过 `FetchContent` 自动拉取，也可通过 `FRAMEDAG_CONTRACTS_ROOT` 指定）
 - **SDK (`sdk/`)**：edge 所需的 auth / net / common / cluster client 公共能力
 - **Tests (`tests/`)**：Edge API、Portal、认证与 WHIP/WHEP 集成测试
 
